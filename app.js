@@ -87,6 +87,7 @@ const $bombaPrompt = $('#bomba-prompt');
 const $bombaTimer = $('#bomba-timer');
 const $bombaHint = $('#bomba-hint');
 const $bombaBomb = $('#bomba-emoji');
+const $bombaHolder = $('#bomba-holder');
 const $bombaResult = $('#bomba-result');
 const $bombaResultBanner = $('#bomba-result-banner');
 const $bombaResultTitle = $('#bomba-result-title');
@@ -475,7 +476,6 @@ function startImpostor() {
 
 function renderImpostorReveal() {
   const g = state.games.impostor;
-  const gdata = PREVIAPP_DATA.impostor;
 
   $impSetup.classList.add('hidden');
   $impReveal.classList.remove('hidden');
@@ -485,30 +485,19 @@ function renderImpostorReveal() {
 
   const player = state.players[g.current];
   $revealPlayerName.textContent = player.name;
-  $revealInstruction.textContent = 'Mantené presionado (o tocá) para ver tu rol. Luego volvé a tapar y pasá al siguiente.';
+  $revealInstruction.textContent = 'Tocá "Ver mi rol" para descubrirlo. Después tocá "Siguiente jugador" para pasarle el celular.';
   $revealRole.classList.remove('innocent', 'impostor');
   $revealRole.style.display = 'none';
   $btnImpReveal.classList.remove('hidden');
+  $btnImpReveal.textContent = 'Ver mi rol';
   $btnImpRevealDone.classList.add('hidden');
 
-  // tocar / mantener presionado para ver rol (sólo pointer; evita doble disparo con click)
-  let revealTimer = null;
-  $btnImpReveal.onpointerdown = (e) => {
-    e.preventDefault();
+  // Un toque revela el rol y lo deja fijo en pantalla.
+  $btnImpReveal.onclick = () => {
     revealImpostorRole();
-    revealTimer = setTimeout(() => {
-      // se mantiene revelado mientras se presiona; se oculta al soltar
-    }, 60);
-  };
-  $btnImpReveal.onpointerup = () => {
-    clearTimeout(revealTimer);
-    hideImpostorRole();
-  };
-  $btnImpReveal.onpointerleave = () => {
-    clearTimeout(revealTimer);
-    hideImpostorRole();
   };
 
+  // Botón separado, debajo, para pasar al siguiente jugador.
   $btnImpRevealDone.onclick = () => {
     hideImpostorRole();
     nextImpostorReveal();
@@ -720,8 +709,10 @@ function renderBombaIdle() {
   $bombaPrompt.textContent = 'Tocá "Iniciar bomba" para empezar';
   $bombaTimer.textContent = '--:--';
   $bombaBomb.textContent = '💣';
+  $bombaHolder.textContent = '';
   $bombaHint.textContent = 'Pasá el celular rápido diciendo una palabra válida cada uno.';
   $btnBombaStart.classList.remove('hidden');
+  $btnBombaStart.textContent = 'Iniciar bomba';
   $bombaResult.classList.add('hidden');
   const expl = $('#bomba-exploded');
   if (expl) expl.classList.remove('active');
@@ -745,6 +736,7 @@ function startBomba() {
 
   $bombaPrompt.textContent = p;
   $bombaBomb.textContent = '💣';
+  $bombaHolder.textContent = `La bomba está con: ${state.players[g.currentHolder].name}`;
   $bombaResult.classList.add('hidden');
   $btnBombaStart.classList.add('hidden');
   const expl = $('#bomba-exploded');
@@ -765,7 +757,7 @@ function renderBombaPassButton() {
   const btn = document.createElement('button');
   btn.id = 'bomba-pass-btn';
   btn.className = 'btn btn-cyan btn-lg mt-12';
-  btn.textContent = 'Siguiente jugador (pasé el celu)';
+  btn.textContent = 'Pasar la bomba a otro jugador';
   btn.onclick = () => nextBombaHolder();
   const stage = $('#screen-bomba .bomba-stage');
   stage.appendChild(btn);
@@ -774,8 +766,18 @@ function renderBombaPassButton() {
 function nextBombaHolder() {
   const g = state.games.bomba;
   if (g.phase !== 'playing') return;
-  g.currentHolder = (g.currentHolder + 1) % state.players.length;
+  const total = state.players.length;
+  if (total > 1) {
+    // elegir un jugador al azar distinto del actual
+    let next = g.currentHolder;
+    while (next === g.currentHolder) {
+      next = Math.floor(Math.random() * total);
+    }
+    g.currentHolder = next;
+  }
+  $bombaHolder.textContent = `La bomba está con: ${state.players[g.currentHolder].name}`;
   playTick();
+  vibrate(40);
 }
 
 function runBombaTimer() {
@@ -822,6 +824,7 @@ function explodeBomba() {
 
   $bombaTimer.textContent = '0:00';
   $bombaBomb.textContent = '💥';
+  $bombaHolder.textContent = `¡Le explotó a ${p.name}!`;
   $bombaHint.textContent = '¡Explosionó!';
   playExplosion();
   vibrate(400);
@@ -832,16 +835,18 @@ function explodeBomba() {
     setTimeout(() => expl.classList.remove('active'), 1500);
   }
 
-  $bombaResultBanner.className = 'result-banner';
+  $bombaResultBanner.className = 'result-banner impostor-won';
   $bombaResultTitle.textContent = '¡Explosionó!';
-  $bombaResultLoser.textContent = `${p.emoji} ${escapeHtml(p.name)} toma un castigo/trago.`;
+  $bombaResultLoser.textContent = `💥 ${p.emoji} ${escapeHtml(p.name)} toma un castigo/trago.`;
   $bombaResult.classList.remove('hidden');
-
-  // detener sonidos
+  // ocultar botón de pasar: la ronda terminó
+  const passBtn = $('#bomba-pass-btn');
+  if (passBtn) passBtn.classList.add('hidden');
 }
 
 function nextBombaRound() {
-  renderBombaIdle();
+  // reinicia el juego con una nueva consigna y nuevo tiempo aleatorio
+  startBomba();
 }
 
 // ============================================================================
@@ -1207,9 +1212,14 @@ function spinRoulette() {
       playGong();
       vibrate(200);
       finishRouletteSpin();
+      $btnRouletteSpin.textContent = 'Girar ruleta';
     }
   }
   $btnRouletteSpin.disabled = true;
+  $btnRouletteSpin.textContent = 'Girando...';
+  $verdadOptions.classList.add('hidden');
+  $verdadContent.classList.add('hidden');
+  $rouletteSelected.classList.add('hidden');
   requestAnimationFrame(animate);
 }
 
@@ -1315,10 +1325,13 @@ function showVerdadContent(kind) {
 function doneVerdad() {
   const g = state.games.verdad;
   g.choice = null;
+  g.selected = null;
   $verdadContent.classList.add('hidden');
+  $verdadOptions.classList.add('hidden');
   $rouletteSelected.classList.add('hidden');
   drawRoulette();
   $btnRouletteSpin.disabled = false;
+  $btnRouletteSpin.textContent = 'Girar ruleta';
 }
 
 // ============================================================================
