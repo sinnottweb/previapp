@@ -1,0 +1,24 @@
+PREVIAPP - Party Games Offline
+================================
+
+COMO JUGAR (Windows):
+
+OPCION A (recomendada):
+1. Hacé doble clic en "INICIAR_PREVIAPP.bat".
+2. Se va a abrir tu navegador automáticamente en:
+   http://127.0.0.1:8123/index.html
+3. Si te pide permitir el servidor, aceptá.
+
+OPCION B (si no tenés Python instalado):
+1. Hacé doble clic directamente en "index.html".
+2. Se va a abrir en tu navegador como archivo local.
+3. Funciona igual, sin internet.
+
+CÓMO USAR LA APP:
+1. Pantalla Lobby: agregá los nombres de los jugadores (mínimo 3).
+2. Tocá "Ir a Elegir Juego".
+3. Elegí un juego del hub.
+4. Pasá el celular entre todos (Pass & Play).
+5. Los puntajes se guardan solos aunque refresques la página.
+
+NOTA: Para que el sonido funcione, tocá cualquier botón la primera vez.

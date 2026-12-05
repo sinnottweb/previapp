@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>PreviAPP - Party Games Offline</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ============================================================
+       PANTELLA 1: LOBBY - GESTOR DE PARTICIPANTES
+       ============================================================ -->
+  <section id="screen-lobby" class="screen active">
+    <header class="app-header">
+      <h1 class="app-title"><span class="emoji">👥</span>PreviAPP</h1>
+      <button id="btn-lobby-rules" class="btn btn-ghost">Reglas</button>
+    </header>
+    <div class="container">
+      <div class="label">Jugadores de la noche</div>
+      <h2>Lobby</h2>
+      <p class="text-center" style="color:var(--text-dim); font-size:0.9rem;">
+        Agregá los nombres de quiénes van a jugar. Default: 8 jugadores.
+      </p>
+
+      <div class="add-player-row mb-16">
+        <input id="input-new-player" type="text" placeholder="Nombre del jugador" maxlength="20" />
+        <button id="btn-add-player" class="btn btn-primary">Agregar</button>
+      </div>
+
+      <div class="player-list" id="list-players">
+        <!-- Se inyectan los jugadores acá -->
+      </div>
+
+      <div id="empty-players" class="empty-state hidden">
+        <span class="emoji">🙂</span>
+        <p>Aún no hay jugadores cargados.</p>
+        <p style="font-size:0.85rem; margin-top:6px;">Sumá al menos 3 para empezar.</p>
+      </div>
+    </div>
+
+    <div style="margin-top: auto;">
+      <button id="btn-lobby-to-hub" class="btn btn-primary btn-lg">
+        Ir a Elegir Juego
+      </button>
+      <button id="btn-lobby-reset" class="btn btn-outline mt-8">Reiniciar todo (borrar localStorage)</button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PANTELLA 2: HUB - SELECTOR DE JUEGOS
+       ============================================================ -->
+  <section id="screen-hub" class="screen">
+    <header class="app-header">
+      <button id="btn-hub-back" class="btn btn-ghost">← Participantes</button>
+      <h1 class="app-title"><span class="emoji">🎲</span>Elegí un juego</h1>
+      <button id="btn-hub-scoreboard" class="btn btn-ghost">Posiciones</button>
+    </header>
+    <div class="container">
+      <div class="label">Juegos disponibles</div>
+      <h2>Hub Central</h2>
+      <p class="text-center" style="color:var(--text-dim); font-size:0.9rem;">
+        Pasá el celu entre todos. Elegí el juego y arranquen.
+      </p>
+
+      <div class="games-grid" id="list-games">
+        <!-- Tarjetas de juegos inyectadas por JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PANTELLA 3-A: JUEGO 1 - EL IMPOSTOR
+       ============================================================ -->
+  <section id="screen-impostor" class="screen">
+    <header class="app-header">
+      <button id="btn-impostor-back" class="btn btn-ghost">← Menú</button>
+      <h1 class="app-title"><span class="emoji">🎭</span>El Impostor</h1>
+      <button id="btn-impostor-rules" class="btn btn-ghost">Reglas</button>
+    </header>
+    <div class="container">
+
+      <!-- Fase: configuración -->
+      <div id="impostor-setup" class="card">
+        <div class="label">Configuración</div>
+        <h2>El Impostor</h2>
+        <label style="display:flex; flex-direction:column; gap:8px; font-weight:700; color:var(--text);">
+          Cantidad de impostores
+          <select id="impostor-count">
+            <option value="1">1 impostor</option>
+            <option value="2">2 impostores</option>
+          </select>
+        </label>
+        <button id="btn-impostor-start" class="btn btn-primary mt-16">Empezar partida</button>
+      </div>
+
+      <!-- Fase: revelación ("pasar el celu") -->
+      <div id="impostor-reveal" class="card reveal-screen hidden">
+        <div class="reveal-player" id="reveal-player-name">Pasale el celular a <span></span></div>
+        <div class="reveal-instruction" id="reveal-instruction">
+          Mantené presionado (o tocá) para ver tu rol. Luego volvé a tapar y pasá al siguiente.
+        </div>
+        <button id="btn-impostor-reveal" class="btn btn-reveal mt-16">Ver mi rol</button>
+        <div id="reveal-role" class="reveal-role"></div>
+        <button id="btn-impostor-reveal-done" class="btn btn-cyan mt-12 hidden">Ya vi mi rol, pasar al siguiente</button>
+      </div>
+
+      <!-- Fase: debate con temporizador -->
+      <div id="impostor-debate" class="card hidden">
+        <div class="debate-header">
+          <div>
+            <div class="label">Fase de debate</div>
+            <div class="debate-time-left" id="impostor-debate-time">4:00</div>
+          </div>
+          <div class="debate-controls">
+            <button id="btn-impostor-debate-pause" class="btn btn-outline btn-sm">Pausar</button>
+            <button id="btn-impostor-debate-end" class="btn btn-amber btn-sm">Terminar debate</button>
+          </div>
+        </div>
+        <div class="text-center" style="color:var(--text-dim); font-size:0.9rem;">
+          Discutí quién es el impostor. Cuando estén listos, voten.
+        </div>
+        <button id="btn-impostor-vote" class="btn btn-primary mt-16">Iniciar votación secreta</button>
+      </div>
+
+      <!-- Fase: votación -->
+      <div id="impostor-vote" class="card hidden">
+        <div class="label">Votación secreta</div>
+        <h2 id="impostor-vote-title">¿Quién es el impostor?</h2>
+        <div class="vote-list" id="list-impostor-votes"></div>
+        <div id="impostor-vote-progress" class="text-center" style="color:var(--text-dim); font-size:0.85rem; margin-top:8px;"></div>
+      </div>
+
+      <!-- Fase: resultado -->
+      <div id="impostor-result" class="card hidden text-center">
+        <div id="impostor-result-banner" class="result-banner"></div>
+        <h2 id="impostor-result-title">Resultado</h2>
+        <p id="impostor-result-secret" style="font-size:1.1rem; margin:10px 0;"></p>
+        <button id="btn-impostor-playagain" class="btn btn-cyan mt-16">Jugar otra ronda</button>
+        <button id="btn-impostor-menu" class="btn btn-outline mt-8">Volver al menú</button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PANTELLA 3-B: JUEGO 2 - LA BOMBA
+       ============================================================ -->
+  <section id="screen-bomba" class="screen">
+    <header class="app-header">
+      <button id="btn-bomba-back" class="btn btn-ghost">← Menú</button>
+      <h1 class="app-title"><span class="emoji">💣</span>La Bomba</h1>
+      <button id="btn-bomba-rules" class="btn btn-ghost">Reglas</button>
+    </header>
+    <div class="container">
+      <div class="bomba-stage">
+        <div class="bomba-bomb" id="bomba-emoji">💣</div>
+        <div class="bomba-prompt" id="bomba-prompt">Tocá "Iniciar" para empezar</div>
+        <div class="bomba-timer" id="bomba-timer">--:--</div>
+        <div class="bomba-hint" id="bomba-hint">Pasá el celular rápido diciendo una palabra válida cada uno.</div>
+
+        <div id="bomba-controls" class="mt-16">
+          <button id="btn-bomba-start" class="btn btn-primary btn-lg">Iniciar bomba</button>
+        </div>
+        <div id="bomba-exploded" class="bomba-exploded">
+          <div class="bomba-explosion">💥</div>
+          <div style="font-size:1.4rem; font-weight:900; color:#fff; margin-bottom:8px;">¡EXPLOTÓ!</div>
+          <div style="font-size:0.95rem; color:rgba(255,255,255,0.9);">Toma un castigo/trago.</div>
+        </div>
+        <div id="bomba-result" class="hidden text-center mt-16">
+          <div class="result-banner" id="bomba-result-banner"></div>
+          <h2 id="bomba-result-title">¡Explosionó!</h2>
+          <p id="bomba-result-loser" style="font-size:1.2rem; font-weight:800; color:var(--red);"></p>
+          <button id="btn-bomba-next" class="btn btn-primary mt-16">Siguiente ronda</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PANTELLA 3-C: JUEGO 3 - ¿QUIÉN ES MÁS PROBABLE...?
+       ============================================================ -->
+  <section id="screen-probable" class="screen">
+    <header class="app-header">
+      <button id="btn-probable-back" class="btn btn-ghost">← Menú</button>
+      <h1 class="app-title"><span class="emoji">🗳️</span>¿Quién es más probable?</h1>
+      <button id="btn-probable-rules" class="btn btn-ghost">Reglas</button>
+    </header>
+    <div class="container">
+      <div id="probable-question-stage" class="card hidden">
+        <div class="label">Pregunta</div>
+        <h2 id="probable-question-text">Cargando pregunta...</h2>
+        <div class="text-center" style="color:var(--text-dim); font-size:0.85rem; margin-top:8px;">
+          Pasá el celular jugador por jugador. Cada uno vota en secreto.
+        </div>
+        <button id="btn-probable-start-vote" class="btn btn-primary btn-lg mt-16">Empezar a votar</button>
+      </div>
+
+      <div id="probable-vote-stage" class="card hidden">
+        <div class="label">Tu voto</div>
+        <div class="text-center" id="probable-vote-player" style="font-weight:800; color:var(--cyan); margin-bottom:8px;"></div>
+        <div class="vote-list" id="list-probable-votes"></div>
+        <div id="probable-vote-progress" class="text-center" style="color:var(--text-dim); font-size:0.85rem; margin-top:8px;"></div>
+      </div>
+
+      <div id="probable-result-stage" class="card hidden text-center">
+        <h2>Resultado</h2>
+        <div class="podium" id="probable-podium"></div>
+        <p id="probable-result-text" style="font-size:1.1rem; margin-top:12px;"></p>
+        <button id="btn-probable-next" class="btn btn-primary mt-16">Siguiente pregunta</button>
+        <button id="btn-probable-menu" class="btn btn-outline mt-8">Volver al menú</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PANTELLA 3-D: JUEGO 4 - DUELO DE MÍMICA Y SONIDOS
+       ============================================================ -->
+  <section id="screen-mimica" class="screen">
+    <header class="app-header">
+      <button id="btn-mimica-back" class="btn btn-ghost">← Menú</button>
+      <h1 class="app-title"><span class="emoji">🎭</span>Duelo de Mímica</h1>
+      <button id="btn-mimica-rules" class="btn btn-ghost">Reglas</button>
+    </header>
+    <div class="container">
+      <div id="mimica-setup" class="card hidden">
+        <div class="label">Equipos</div>
+        <h2>Duelo de Mímica y Sonidos</h2>
+        <div class="teams-bar" id="mimica-teams"></div>
+        <button id="btn-mimica-shuffle" class="btn btn-outline btn-lg mt-12">Mezclar equipos</button>
+        <button id="btn-mimica-start" class="btn btn-primary btn-lg mt-12">Empezar duelo</button>
+      </div>
+
+      <div id="mimica-play" class="card hidden">
+        <div class="label" id="mimica-turn-label">Turno del Equipo A</div>
+        <div class="mimic-card">
+          <div class="mimic-concept" id="mimica-concept">Cargando tarjeta...</div>
+          <div class="mimic-restriction" id="mimica-restriction"></div>
+        </div>
+        <div class="timer-wrapper">
+          <div class="timer-big" id="mimica-timer">60</div>
+          <div style="color:var(--text-dim); font-size:0.85rem;">Segundos restantes</div>
+        </div>
+        <div class="btn-row mt-16">
+          <button id="btn-mimica-correct" class="btn btn-green btn-lg">¡Adivinó! (+1)</button>
+          <button id="btn-mimica-pass" class="btn btn-amber btn-lg">Pasar (-5 seg)</button>
+        </div>
+        <div class="text-center" style="color:var(--text-dim); font-size:0.85rem; margin-top:8px;">
+          Equipo contrario: no miren la pantalla.
+        </div>
+      </div>
+
+      <div id="mimica-result" class="card hidden text-center">
+        <h2>Resultado del duelo</h2>
+        <div class="teams-bar" style="flex-direction:column; gap:8px;">
+          <div class="team-chip" style="border-color:var(--cyan);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-weight:700; color:var(--cyan);">Equipo A</span>
+              <span class="score-value team-score-a" style="color:var(--cyan); font-size:1.5rem;">0</span>
+            </div>
+          </div>
+          <div class="team-chip" style="border-color:var(--violet);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-weight:700; color:var(--violet);">Equipo B</span>
+              <span class="score-value team-score-b" style="color:var(--violet); font-size:1.5rem;">0</span>
+            </div>
+          </div>
+        </div>
+        <h3 id="mimica-winner-text">¡Ganó el equipo!</h3>
+        <button id="btn-mimica-next" class="btn btn-primary mt-16">Siguiente tarjeta</button>
+        <button id="btn-mimica-menu" class="btn btn-outline mt-8">Volver al menú</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PANTELLA 3-E: JUEGO 5 - VERDAD, RETO O TRAGO
+       ============================================================ -->
+  <section id="screen-verdad" class="screen">
+    <header class="app-header">
+      <button id="btn-verdad-back" class="btn btn-ghost">← Menú</button>
+      <h1 class="app-title"><span class="emoji">🍸</span>Verdad, Reto o Trago</h1>
+      <button id="btn-verdad-rules" class="btn btn-ghost">Reglas</button>
+    </header>
+    <div class="container">
+      <div class="roulette-wrap">
+        <canvas id="roulette-canvas"></canvas>
+        <div class="pointer"></div>
+      </div>
+      <div class="roulette-btns">
+        <button id="btn-roulette-spin" class="btn btn-primary btn-lg">Girar ruleta</button>
+      </div>
+      <div id="roulette-selected" class="text-center hidden" style="font-size:1.3rem; font-weight:800; color:var(--cyan); margin-bottom:10px;"></div>
+
+      <div id="verdad-options" class="hidden text-center">
+        <h3 id="verdad-options-title">¿Qué elegís, <span id="verdad-selected-name"></span>?</h3>
+        <div class="btn-row">
+          <button id="btn-verdad-truth" class="btn btn-cyan btn-lg">Verdad</button>
+          <button id="btn-verdad-dare" class="btn btn-amber btn-lg">Reto</button>
+          <button id="btn-verdad-drink" class="btn btn-red btn-lg">Trago</button>
+        </div>
+      </div>
+
+      <div id="verdad-content" class="card hidden text-center">
+        <h3 id="verdad-content-title"></h3>
+        <p id="verdad-content-text" style="font-size:1.2rem; font-weight:700; color:var(--text); margin:12px 0;"></p>
+        <button id="btn-verdad-done" class="btn btn-primary mt-16">Listo, seguí jugando</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       MODAL: REGLAS RÁPIDAS
+       ============================================================ -->
+  <div id="modal-rules" class="modal-backdrop">
+    <div class="modal">
+      <button id="btn-modal-close" class="modal-close">✕</button>
+      <h3 id="modal-rules-title">Reglas rápidas</h3>
+      <div id="modal-rules-content"></div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
