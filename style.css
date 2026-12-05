@@ -838,10 +838,23 @@ p {
 }
 
 .roulette-btns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  justify-content: center;
   margin-bottom: 10px;
+}
+
+.roulette-btns .btn {
+  width: 100%;
+  max-width: 340px;
+}
+
+/* Botón centrado (no ocupa todo el ancho) */
+.btn-center {
+  display: flex;
+  width: 100%;
+  max-width: 340px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* ---------- Modal ---------- */

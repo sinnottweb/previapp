@@ -137,6 +137,7 @@ const $verdadSelectedName = $('#verdad-selected-name');
 const $btnVerdadTruth = $('#btn-verdad-truth');
 const $btnVerdadDare = $('#btn-verdad-dare');
 const $btnVerdadDrink = $('#btn-verdad-drink');
+const $btnVerdadReset = $('#btn-verdad-reset');
 const $verdadContent = $('#verdad-content');
 const $verdadContentTitle = $('#verdad-content-title');
 const $verdadContentText = $('#verdad-content-text');
@@ -1290,6 +1291,9 @@ function finishRouletteSpin() {
   $rouletteSelected.innerHTML = `Salió: ${p.emoji} <strong>${escapeHtml(p.name)}</strong>`;
   $verdadOptions.classList.remove('hidden');
   $verdadSelectedName.textContent = escapeHtml(p.name);
+  // permitir girar de nuevo apenas se frena la ruleta
+  $btnRouletteSpin.disabled = false;
+  $btnRouletteSpin.textContent = 'Girar ruleta';
 }
 
 function showVerdadContent(kind) {
@@ -1432,6 +1436,7 @@ function initListeners() {
   $btnVerdadDare.addEventListener('click', () => showVerdadContent('dare'));
   $btnVerdadDrink.addEventListener('click', () => showVerdadContent('drink'));
   $btnVerdadDone.addEventListener('click', doneVerdad);
+  if ($btnVerdadReset) $btnVerdadReset.addEventListener('click', spinRoulette);
 
   // Reglas por juego (abren modal)
   $$('[id$="-rules"]').forEach((btn) => {
