@@ -18,6 +18,9 @@ const AVATARS = [
   '🐯','🦁','🐮','🐷','🐔','🐥','🦆','🦅','🦉','🦇',
 ];
 
+// Paleta arcoíris para la ruleta (estilo Preguntados)
+const RAINBOW = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'];
+
 const DEFAULTS = {
   impostor: { count: 1, place: null, impostors: [], current: 0, phase: 'setup', votes: {}, votedBy: [], debateEnd: 0, debateRunning: false, debateStart: 0, debatePausedAt: 0 },
   bomba: { phase: 'idle', prompt: null, currentHolder: 0, endTime: 0, startTime: 0, timerId: null, tickId: null, loser: null },
@@ -1151,9 +1154,9 @@ function drawRoulette() {
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, radius, angle, angle + slice);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? '#a855f7' : '#4f46e5';
+    ctx.fillStyle = RAINBOW[i % RAINBOW.length];
     ctx.fill();
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = 'rgba(43,21,102,0.85)';
     ctx.lineWidth = 3;
     ctx.stroke();
 
@@ -1167,18 +1170,17 @@ function drawRoulette() {
     ctx.fillText(players[i].name, radius - 14, 6);
     ctx.restore();
   }
-  // centro
+  // centro (círculo blanco estilo mascota)
   ctx.beginPath();
-  ctx.arc(cx, cy, 34, 0, 2 * Math.PI);
-  ctx.fillStyle = '#0f172a';
+  ctx.arc(cx, cy, 36, 0, 2 * Math.PI);
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#7c3aed';
+  ctx.lineWidth = 4;
   ctx.stroke();
-  ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
-  ctx.font = 'bold 18px sans-serif';
-  ctx.fillText('🍸', cx, cy + 6);
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('🍸', cx, cy + 7);
 }
 
 function spinRoulette() {
@@ -1253,9 +1255,9 @@ function drawRouletteRotated(angle) {
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, radius, a, a + slice);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? '#a855f7' : '#4f46e5';
+    ctx.fillStyle = RAINBOW[i % RAINBOW.length];
     ctx.fill();
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = 'rgba(43,21,102,0.85)';
     ctx.lineWidth = 3;
     ctx.stroke();
 
@@ -1268,18 +1270,17 @@ function drawRouletteRotated(angle) {
     ctx.restore();
   }
 
-  // centro
+  // centro (círculo blanco estilo mascota)
   ctx.beginPath();
-  ctx.arc(0, 0, 34, 0, 2 * Math.PI);
-  ctx.fillStyle = '#0f172a';
+  ctx.arc(0, 0, 36, 0, 2 * Math.PI);
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
-  ctx.strokeStyle = '#fff';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#7c3aed';
+  ctx.lineWidth = 4;
   ctx.stroke();
-  ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
-  ctx.font = 'bold 18px sans-serif';
-  ctx.fillText('🍸', 0, 6);
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('🍸', 0, 7);
 
   ctx.restore();
 }
@@ -1440,6 +1441,8 @@ function initListeners() {
 
   // Reglas por juego (abren modal)
   $$('[id$="-rules"]').forEach((btn) => {
+    // #modal-rules también termina en "-rules": no lo treat como botón
+    if (btn.id === 'modal-rules') return;
     btn.addEventListener('click', () => {
       const key = btn.id.replace('-rules', '');
       const titles = {
