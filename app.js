@@ -744,6 +744,10 @@ function startBomba() {
   const passBtn = $('#bomba-pass-btn');
   if (passBtn) passBtn.classList.remove('hidden');
 
+  // volver arriba al iniciar una ronda nueva
+  const bombaStage = $('#screen-bomba .bomba-stage');
+  if (bombaStage) bombaStage.scrollTop = 0;
+
   runBombaTimer();
 
   // cada vez que pasa de jugador (se hace desde la UI con un botón "siguiente")
@@ -842,6 +846,9 @@ function explodeBomba() {
   // ocultar botón de pasar: la ronda terminó
   const passBtn = $('#bomba-pass-btn');
   if (passBtn) passBtn.classList.add('hidden');
+  // asegurar que el botón "Jugar otra ronda" quede a la vista en el celular
+  const stage = $('#screen-bomba .bomba-stage');
+  if (stage) setTimeout(() => { stage.scrollTop = stage.scrollHeight; }, 120);
 }
 
 function nextBombaRound() {

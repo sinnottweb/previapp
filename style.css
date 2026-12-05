@@ -740,12 +740,14 @@ p {
 /* ---------- Bomba ---------- */
 .bomba-stage {
   text-align: center;
-  padding-top: 40px;
+  padding: 12px 0 32px;
   flex: 1;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  overflow-y: auto;
 }
 
 .bomba-bomb {
