@@ -175,8 +175,8 @@ function playTone(freq, type = 'sine', duration = 0.15, volume = 0.12, when = nu
   const gain = audioCtx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, startTime);
-  gain.setValueAtTime(volume, startTime);
-  gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  gain.gain.setValueAtTime(volume, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
   osc.connect(gain);
   gain.connect(audioCtx.destination);
   osc.start(startTime);
@@ -193,8 +193,8 @@ function playNoise(duration = 0.6, volume = 0.08) {
   const noise = audioCtx.createBufferSource();
   noise.buffer = buffer;
   const gain = audioCtx.createGain();
-  gain.setValueAtTime(volume, startTime);
-  gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  gain.gain.setValueAtTime(volume, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
   noise.connect(gain);
   gain.connect(audioCtx.destination);
   noise.start(startTime);
@@ -203,6 +203,14 @@ function playNoise(duration = 0.6, volume = 0.08) {
 
 function playTick() { ensureAudio(); playTone(900, 'square', 0.04, 0.06); }
 function playTack() { ensureAudio(); playTone(600, 'square', 0.04, 0.06); }
+// Tic-tac de urgencia: sube de tono y volumen a medida que se acerca el final.
+function playUrgentTick(intensity = 0) {
+  ensureAudio();
+  if (!audioCtx) return;
+  const freq = 780 + intensity * 950;
+  playTone(freq, 'square', 0.07, 0.12 + intensity * 0.05);
+  playTone(freq * 1.5, 'square', 0.05, 0.06, audioCtx.currentTime + 0.07);
+}
 function playCorrect() { ensureAudio(); playTone(880, 'sine', 0.12); setTimeout(() => playTone(1320, 'sine', 0.2), 100); }
 function playError() { ensureAudio(); playTone(180, 'sawtooth', 0.4, 0.15); }
 function playGong() { ensureAudio(); playTone(110, 'sine', 1.2, 0.18); setTimeout(() => playTone(82, 'sine', 1.2, 0.12), 150); playNoise(1.2, 0.05); }
@@ -712,6 +720,7 @@ function showImpostorResult() {
 function renderBombaIdle() {
   $bombaPrompt.textContent = 'Tocá "Iniciar bomba" para empezar';
   $bombaTimer.textContent = '--:--';
+  $bombaTimer.classList.remove('urgent');
   $bombaBomb.textContent = '💣';
   $bombaHolder.textContent = '';
   $bombaHint.textContent = 'Pasá el celular rápido diciendo una palabra válida cada uno.';
@@ -740,6 +749,7 @@ function startBomba() {
 
   $bombaPrompt.textContent = p;
   $bombaBomb.textContent = '💣';
+  $bombaTimer.classList.remove('urgent');
   $bombaHolder.textContent = `La bomba está con: ${state.players[g.currentHolder].name}`;
   $bombaResult.classList.add('hidden');
   $btnBombaStart.classList.add('hidden');
@@ -799,10 +809,15 @@ function runBombaTimer() {
       return;
     }
     $bombaTimer.textContent = formatTime(Math.ceil(remaining / 1000));
-    // sonido acelerando: cada vez más frecuente
+    // En los últimos 5 segundos el reloj se pone rojo y late.
+    if (remaining <= 5000) {
+      $bombaTimer.classList.add('urgent');
+    } else {
+      $bombaTimer.classList.remove('urgent');
+    }
     requestAnimationFrame(tick);
   };
-  // sonido de tictac periódico que se acelera
+  // sonido de tictac periódico que se acelera y se vuelve dramático al final
   let lastTick = Date.now();
   function soundLoop() {
     if (g.phase !== 'playing') return;
@@ -811,9 +826,20 @@ function runBombaTimer() {
     if (remaining <= 0) return;
     // progreso 0..1
     const progress = 1 - remaining / (g.endTime - g.startTime);
-    const interval = Math.max(150, 900 - progress * 750);
+    const remainingSec = remaining / 1000;
+    let interval;
+    if (remainingSec <= 5) {
+      // beeps urgentes cada vez más rápidos
+      interval = Math.max(140, 260 - (5 - remainingSec) * 24);
+    } else {
+      interval = Math.max(300, 900 - progress * 600);
+    }
     if (now - lastTick >= interval) {
-      playTick();
+      if (remainingSec <= 5) {
+        playUrgentTick((5 - remainingSec) / 5);
+      } else {
+        playTick();
+      }
       lastTick = now;
     }
     requestAnimationFrame(soundLoop);
@@ -831,25 +857,34 @@ function explodeBomba() {
   savePlayers();
 
   $bombaTimer.textContent = '0:00';
+  $bombaTimer.classList.remove('urgent');
   $bombaBomb.textContent = '💥';
   $bombaHolder.textContent = `¡Le explotó a ${p.name}!`;
   $bombaHint.textContent = '¡Explosionó!';
-  playExplosion();
-  vibrate(400);
 
+  // Overlay de explosión (muestra claramente quién perdió)
   const expl = $('#bomba-exploded');
   if (expl) {
+    const explText = $('#bomba-exploded-text');
+    if (explText) explText.innerHTML = `💥 <strong>${escapeHtml(p.name)}</strong> toma un castigo/trago.`;
     expl.classList.add('active');
-    setTimeout(() => expl.classList.remove('active'), 1500);
+    setTimeout(() => expl.classList.remove('active'), 1600);
   }
 
+  // Panel de resultado persistente
   $bombaResultBanner.className = 'result-banner impostor-won';
-  $bombaResultTitle.textContent = '¡Explosionó!';
-  $bombaResultLoser.textContent = `💥 ${p.emoji} ${escapeHtml(p.name)} toma un castigo/trago.`;
+  $bombaResultTitle.textContent = `💥 ¡Le explotó a ${p.name}!`;
+  $bombaResultLoser.textContent = `${p.emoji} ${escapeHtml(p.name)} pierde la ronda → castigo o trago.`;
   $bombaResult.classList.remove('hidden');
+
   // ocultar botón de pasar: la ronda terminó
   const passBtn = $('#bomba-pass-btn');
   if (passBtn) passBtn.classList.add('hidden');
+
+  // Sonido/vibración al final, para que un fallo de audio no oculte el resultado
+  try { playExplosion(); } catch (e) { /* audio opcional */ }
+  vibrate(500);
+
   // asegurar que el botón "Jugar otra ronda" quede a la vista en el celular
   const stage = $('#screen-bomba .bomba-stage');
   if (stage) setTimeout(() => { stage.scrollTop = stage.scrollHeight; }, 120);
