@@ -940,6 +940,107 @@ p {
   font-weight: 600;
 }
 
+/* ---------- Bomba: selector de modo ---------- */
+#bomba-controls {
+  width: 100%;
+}
+
+.bomba-mode-select {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.bomba-mode-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+
+.bomba-mode-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.bomba-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: transform 90ms ease, box-shadow 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+
+.bomba-mode-btn .bm-emoji {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.bomba-mode-btn .bm-title {
+  font-weight: 900;
+  font-size: 1.05rem;
+}
+
+.bomba-mode-btn .bm-sub {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
+.bomba-mode-btn:active {
+  transform: scale(0.97);
+}
+
+.bomba-mode-btn.active {
+  border-color: var(--amber);
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.35), rgba(245, 158, 11, 0.18));
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.bomba-mode-btn.active[data-mode="turbina"] {
+  border-color: #ff6b81;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.4), rgba(190, 24, 93, 0.28));
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.4), 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.bomba-mode-note {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #ffd7dd;
+  background: rgba(225, 29, 72, 0.18);
+  border: 1px solid rgba(255, 107, 129, 0.45);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.bomba-mode-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  margin-bottom: 4px;
+}
+
+.bomba-mode-badge.turbina {
+  background: linear-gradient(180deg, #fb7185, #be123c);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 0 #881337;
+}
+
 .bomba-exploded {
   position: fixed;
   inset: 0;

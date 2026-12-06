@@ -35,6 +35,12 @@ let state = {
   games: JSON.parse(JSON.stringify(DEFAULTS)),
 };
 
+// Modo de La Bomba: 'normal' o 'turbina'. Se recuerda entre sesiones.
+let bombaMode = 'normal';
+try {
+  if (localStorage.getItem('previapp_bomba_mode') === 'turbina') bombaMode = 'turbina';
+} catch (e) { /* localStorage no disponible */ }
+
 // ============================================================================
 // REFERENCIAS DOM
 // ============================================================================
@@ -96,6 +102,11 @@ const $bombaResultBanner = $('#bomba-result-banner');
 const $bombaResultTitle = $('#bomba-result-title');
 const $bombaResultLoser = $('#bomba-result-loser');
 const $bombaExploded = $('#bomba-exploded');
+const $bombaModeSelect = $('#bomba-mode-select');
+const $bombaModeBadge = $('#bomba-mode-badge');
+const $bombaModeNote = $('#bomba-mode-note');
+const $btnBombaModeNormal = $('#btn-bomba-mode-normal');
+const $btnBombaModeTurbina = $('#btn-bomba-mode-turbina');
 
 // Probable
 const $probQuestion = $('#probable-question-stage');
@@ -717,8 +728,38 @@ function showImpostorResult() {
 // ============================================================================
 // JUEGO 2: LA BOMBA
 // ============================================================================
+function renderBombaModeUI() {
+  const isTurbina = bombaMode === 'turbina';
+  if ($btnBombaModeNormal) $btnBombaModeNormal.classList.toggle('active', !isTurbina);
+  if ($btnBombaModeTurbina) $btnBombaModeTurbina.classList.toggle('active', isTurbina);
+  if ($bombaModeNote) {
+    $bombaModeNote.classList.toggle('hidden', !isTurbina);
+    $bombaModeNote.innerHTML = '🔥 <strong>Modo Turbina:</strong> humor negro y consignas bizarras. Si alguien se ofende, cambien a Normal.';
+  }
+  if ($bombaModeBadge) {
+    $bombaModeBadge.textContent = isTurbina ? '🌪️ Turbina' : '😌 Normal';
+    $bombaModeBadge.classList.toggle('turbina', isTurbina);
+  }
+}
+
+function setBombaMode(mode) {
+  bombaMode = mode === 'turbina' ? 'turbina' : 'normal';
+  try { localStorage.setItem('previapp_bomba_mode', bombaMode); } catch (e) { /* ignore */ }
+  renderBombaModeUI();
+  const g = state.games.bomba;
+  if (g.phase !== 'playing') {
+    $bombaPrompt.textContent = bombaMode === 'turbina'
+      ? 'Modo Turbina: preparate para lo peor'
+      : 'Tocá "Iniciar bomba" para empezar';
+  }
+}
+
 function renderBombaIdle() {
-  $bombaPrompt.textContent = 'Tocá "Iniciar bomba" para empezar';
+  if ($bombaModeSelect) $bombaModeSelect.classList.remove('hidden');
+  if ($bombaModeBadge) $bombaModeBadge.classList.add('hidden');
+  $bombaPrompt.textContent = bombaMode === 'turbina'
+    ? 'Modo Turbina: preparate para lo peor'
+    : 'Tocá "Iniciar bomba" para empezar';
   $bombaTimer.textContent = '--:--';
   $bombaTimer.classList.remove('urgent');
   $bombaBomb.textContent = '💣';
@@ -727,6 +768,7 @@ function renderBombaIdle() {
   $btnBombaStart.classList.remove('hidden');
   $btnBombaStart.textContent = 'Iniciar bomba';
   $bombaResult.classList.add('hidden');
+  renderBombaModeUI();
   const expl = $('#bomba-exploded');
   if (expl) expl.classList.remove('active');
   const passBtn = $('#bomba-pass-btn');
@@ -736,7 +778,12 @@ function renderBombaIdle() {
 function startBomba() {
   ensureAudio();
   const g = state.games.bomba;
-  const prompts = PREVIAPP_DATA.bomba.prompts;
+  const data = PREVIAPP_DATA.bomba;
+  const normalPrompts = data.prompts || [];
+  const turbinaPrompts = data.promptsTurbina || [];
+  const prompts = (bombaMode === 'turbina' && turbinaPrompts.length)
+    ? turbinaPrompts
+    : normalPrompts;
   const prev = g.prompt;
   let p;
   do { p = prompts[Math.floor(Math.random() * prompts.length)]; } while (p === prev && prompts.length > 1);
@@ -750,6 +797,12 @@ function startBomba() {
   $bombaPrompt.textContent = p;
   $bombaBomb.textContent = '💣';
   $bombaTimer.classList.remove('urgent');
+  if ($bombaModeSelect) $bombaModeSelect.classList.add('hidden');
+  if ($bombaModeBadge) {
+    $bombaModeBadge.textContent = bombaMode === 'turbina' ? '🌪️ Turbina' : '😌 Normal';
+    $bombaModeBadge.classList.toggle('turbina', bombaMode === 'turbina');
+    $bombaModeBadge.classList.remove('hidden');
+  }
   $bombaHolder.textContent = `La bomba está con: ${state.players[g.currentHolder].name}`;
   $bombaResult.classList.add('hidden');
   $btnBombaStart.classList.add('hidden');
@@ -876,6 +929,8 @@ function explodeBomba() {
   $bombaResultTitle.textContent = `💥 ¡Le explotó a ${p.name}!`;
   $bombaResultLoser.textContent = `${p.emoji} ${escapeHtml(p.name)} pierde la ronda → castigo o trago.`;
   $bombaResult.classList.remove('hidden');
+  // permitir cambiar de modo antes de la próxima ronda
+  if ($bombaModeSelect) $bombaModeSelect.classList.remove('hidden');
 
   // ocultar botón de pasar: la ronda terminó
   const passBtn = $('#bomba-pass-btn');
@@ -1451,6 +1506,8 @@ function initListeners() {
   // Bomba
   $btnBombaStart.addEventListener('click', startBomba);
   $btnBombaNext.addEventListener('click', nextBombaRound);
+  $btnBombaModeNormal.addEventListener('click', () => setBombaMode('normal'));
+  $btnBombaModeTurbina.addEventListener('click', () => setBombaMode('turbina'));
   $('#btn-bomba-back').addEventListener('click', () => navigate('hub'));
 
   // Probable
@@ -1490,7 +1547,7 @@ function initListeners() {
       };
       const contents = {
         impostor: '<ul><li>Elegí 1 o 2 impostores.</li><li>Pasá el celu: cada uno ve su rol en secreto.</li><li>Los inocentes ven el lugar secreto; el impostor ve "SOS EL IMPOSTOR".</li><li>Debatí 4 minutos y votá quién es el impostor.</li></ul>',
-        bomba: '<ul><li>Tocá Iniciar. Aparece una consigna.</li><li>Pasá rápido el celular diciendo una palabra válida cada uno.</li><li>El temporizador es oculto (15-45s). ¡Acelera!</li><li>Al que le explota, suma un castigo/trago.</li></ul>',
+        bomba: '<ul><li>Elegí el modo: <strong>Normal</strong> (consignas clásicas) o <strong>Turbina</strong> (bizarro y humor negro).</li><li>Tocá Iniciar. Aparece una consigna.</li><li>Pasá rápido el celular diciendo una palabra válida cada uno.</li><li>El temporizador es oculto (15-45s). ¡Acelera!</li><li>Al que le explota, suma un castigo/trago.</li></ul>',
         probable: '<ul><li>Aparece una pregunta.</li><li>Pasá el celu jugador por jugador.</li><li>Cada uno vota en secreto a quién elige.</li><li>Al terminar se muestra el podio con porcentajes.</li></ul>',
         mimica: '<ul><li>Los equipos se dividen al azar (A y B).</li><li>Un representante hace mímica con la tarjeta (concepto + restricción).</li><li>Tienen 60 segundos. ¡Adivinó! suma +1, Pasar resta 5 segundos.</li><li>Gana el equipo con más puntos.</li></ul>',
         verdad: '<ul><li>Girá la ruleta para elegir a un jugador.</li><li>Elegí entre Verdad, Reto o Trago.</li><li>Cumplí el desafío y seguí jugando.</li></ul>',

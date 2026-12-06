@@ -161,12 +161,29 @@
     <div class="container">
       <div class="bomba-stage">
         <div class="bomba-bomb" id="bomba-emoji">💣</div>
+        <div id="bomba-mode-badge" class="bomba-mode-badge hidden">😌 Normal</div>
         <div id="bomba-holder" style="font-size:1.25rem; font-weight:800; color:var(--cyan); margin:6px 0 10px 0; min-height:1.5em;"></div>
         <div class="bomba-prompt" id="bomba-prompt">Tocá "Iniciar" para empezar</div>
         <div class="bomba-timer" id="bomba-timer">--:--</div>
         <div class="bomba-hint" id="bomba-hint">Pasá el celular rápido diciendo una palabra válida cada uno.</div>
 
         <div id="bomba-controls" class="mt-16">
+          <div id="bomba-mode-select" class="bomba-mode-select">
+            <div class="bomba-mode-label">Elegí el modo</div>
+            <div class="bomba-mode-btns">
+              <button type="button" id="btn-bomba-mode-normal" class="bomba-mode-btn active" data-mode="normal">
+                <span class="bm-emoji">😌</span>
+                <span class="bm-title">Normal</span>
+                <span class="bm-sub">Consignas clásicas</span>
+              </button>
+              <button type="button" id="btn-bomba-mode-turbina" class="bomba-mode-btn" data-mode="turbina">
+                <span class="bm-emoji">🌪️</span>
+                <span class="bm-title">Turbina</span>
+                <span class="bm-sub">Bizarro + humor negro</span>
+              </button>
+            </div>
+            <p id="bomba-mode-note" class="bomba-mode-note hidden"></p>
+          </div>
           <button id="btn-bomba-start" class="btn btn-primary btn-lg">Iniciar bomba</button>
         </div>
         <div id="bomba-exploded" class="bomba-exploded">
