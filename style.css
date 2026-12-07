@@ -1567,6 +1567,12 @@ select {
 #trivia-play.team-b .trivia-opt {
   border-left-color: rgba(255, 210, 74, 0.85);
 }
+#trivia-play .trivia-opt.correct {
+  border-left-color: #86efac;
+}
+#trivia-play .trivia-opt.wrong {
+  border-left-color: #fecdd3;
+}
 #trivia-play #btn-trivia-round-start {
   background: var(--team-grad);
   color: var(--team-text);
