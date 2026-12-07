@@ -1361,7 +1361,7 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 8px 14px;
   border-radius: 999px;
   border: 2px solid rgba(255, 255, 255, 0.25);
