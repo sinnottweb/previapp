@@ -1348,7 +1348,7 @@ select {
    JUEGO 6: DUELO DE CEREBROS (trivia por equipos)
    ========================================================================== */
 .game-card[data-key="trivia"] {
-  background: linear-gradient(160deg, #a78bfa, #5b21b6);
+  background: linear-gradient(160deg, #ffd24a 0%, #74acdf 28%, #1d4ed8 60%, #082a5c 100%);
 }
 
 .trivia-cats {
