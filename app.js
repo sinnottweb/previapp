@@ -180,6 +180,7 @@ const $btnTriviaNext = $('#btn-trivia-next');
 const $triviaResultA = $('#trivia-result-a');
 const $triviaResultB = $('#trivia-result-b');
 const $triviaWinner = $('#trivia-winner-text');
+const $btnTriviaShuffle = $('#btn-trivia-shuffle');
 const $btnTriviaStart = $('#btn-trivia-start');
 const $btnTriviaPlayAgain = $('#btn-trivia-playagain');
 const $btnTriviaMenu = $('#btn-trivia-menu');
@@ -1305,6 +1306,14 @@ function renderTriviaTeams() {
   $triviaResultB.textContent = g.scoreB;
 }
 
+function shuffleTriviaTeams() {
+  const g = state.games.trivia;
+  const teams = splitIntoTeams(state.players);
+  g.teamA = teams.teamA;
+  g.teamB = teams.teamB;
+  renderTriviaTeams();
+}
+
 function renderTriviaCategories() {
   const g = state.games.trivia;
   const cats = PREVIAPP_DATA.trivia.categories;
@@ -1804,6 +1813,7 @@ function initListeners() {
   if ($btnVerdadReset) $btnVerdadReset.addEventListener('click', spinRoulette);
 
   // Duelo de Cerebros (trivia)
+  $btnTriviaShuffle.addEventListener('click', shuffleTriviaTeams);
   $btnTriviaStart.addEventListener('click', startTrivia);
   $btnTriviaNext.addEventListener('click', nextTriviaQuestion);
   $btnTriviaPlayAgain.addEventListener('click', triviaPlayAgain);
