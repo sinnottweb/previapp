@@ -27,7 +27,7 @@ const DEFAULTS = {
   probable: { phase: 'idle', question: null, current: 0, votes: {}, votedBy: [] },
   mimica: { phase: 'setup', teamA: [], teamB: [], scoreA: 0, scoreB: 0, turn: 'A', cardIndex: 0, cards: [], timerId: null, timeLeft: 60 },
   verdad: { phase: 'idle', selected: null, choice: null },
-  trivia: { phase: 'setup', teamA: [], teamB: [], scoreA: 0, scoreB: 0, turn: 'A', category: 'mix', queue: [], index: 0, selected: null, answered: false, timeLeft: 20, timerId: null, lastPoints: 0 },
+  trivia: { phase: 'setup', teamA: [], teamB: [], scoreA: 0, scoreB: 0, turn: 'A', round: 'A', category: 'mix', difficulty: 'mix', pool: [], queue: [], index: 0, selected: null, answered: false, roundTimeLeft: 60, timerId: null, advanceId: null, readyLockUntil: 0, lastPoints: 0 },
 };
 
 let state = {
@@ -167,6 +167,7 @@ const $triviaPlay = $('#trivia-play');
 const $triviaResult = $('#trivia-result');
 const $triviaTeams = $('#trivia-teams');
 const $triviaCats = $('#trivia-categories');
+const $triviaDiffs = $('#trivia-difficulties');
 const $triviaTurnLabel = $('#trivia-turn-label');
 const $triviaScoreA = $('#trivia-score-a');
 const $triviaScoreB = $('#trivia-score-b');
@@ -176,7 +177,13 @@ const $triviaType = $('#trivia-type');
 const $triviaQuestion = $('#trivia-question');
 const $triviaOptions = $('#trivia-options');
 const $triviaFeedback = $('#trivia-feedback');
-const $btnTriviaNext = $('#btn-trivia-next');
+const $triviaRoundIntro = $('#trivia-round-intro');
+const $triviaQuestionStage = $('#trivia-question-stage');
+const $triviaRoundBadge = $('#trivia-round-badge');
+const $triviaRoundTitle = $('#trivia-round-title');
+const $triviaRoundDesc = $('#trivia-round-desc');
+const $triviaRoundScore = $('#trivia-round-score');
+const $btnTriviaRoundStart = $('#btn-trivia-round-start');
 const $triviaResultA = $('#trivia-result-a');
 const $triviaResultB = $('#trivia-result-b');
 const $triviaWinner = $('#trivia-winner-text');
@@ -320,6 +327,7 @@ function resetCurrentGame() {
   const g = state.games[key];
   // Detener temporizadores / animaciones activas
   if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  if (g.advanceId) { clearTimeout(g.advanceId); g.advanceId = null; }
   if (key === 'bomba') g.phase = 'idle';
   if (key === 'impostor') g.debateRunning = false;
   if (key === 'verdad') rouletteSpinToken++;
@@ -435,7 +443,7 @@ function getGameOneLiner(key) {
     probable: 'Votá en secreto quién encaja más con la pregunta.',
     mimica: 'Equipos A vs B: mímica y sonidos contra el reloj.',
     verdad: 'Ruleta: elegí entre verdad, reto o trago.',
-    trivia: 'Trivia por equipos: temáticas, emojis y puntos por velocidad.',
+    trivia: 'Trivia por equipos: 60 segundos cada uno, temáticas y dificultad.',
   };
   return lines[key] || '';
 }
@@ -1153,10 +1161,10 @@ function setupMimicaTeams() {
 function renderMimicaTeams() {
   const g = state.games.mimica;
   const renderTeam = (letter, arr) => `
-    <div class="team-chip" style="border-color:${letter === 'A' ? 'var(--cyan)' : 'var(--violet)'};">
+    <div class="team-chip" style="border-color:${letter === 'A' ? 'var(--cyan)' : 'var(--amber)'};">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-weight:700; color:${letter === 'A' ? 'var(--cyan)' : 'var(--violet)'}">Equipo ${letter}</span>
-        <span class="score-value team-score-${letter.toLowerCase()}" style="color:${letter === 'A' ? 'var(--cyan)' : 'var(--violet)'}; font-size:1.5rem;">${letter === 'A' ? g.scoreA : g.scoreB}</span>
+        <span style="font-weight:700; color:${letter === 'A' ? 'var(--cyan)' : 'var(--amber)'}">Equipo ${letter}</span>
+        <span class="score-value team-score-${letter.toLowerCase()}" style="color:${letter === 'A' ? 'var(--cyan)' : 'var(--amber)'}; font-size:1.5rem;">${letter === 'A' ? g.scoreA : g.scoreB}</span>
       </div>
       <div class="team-list">${arr.map((p) => `${p.emoji} ${escapeHtml(p.name)}`).join(' · ')}</div>
     </div>
@@ -1266,23 +1274,28 @@ function shuffleMimicaTeams() {
 function setupTriviaTeams() {
   const g = state.games.trivia;
   if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  if (g.advanceId) { clearTimeout(g.advanceId); g.advanceId = null; }
   const teams = splitIntoTeams(state.players);
   g.teamA = teams.teamA;
   g.teamB = teams.teamB;
   g.scoreA = 0;
   g.scoreB = 0;
   g.turn = 'A';
+  g.round = 'A';
+  g.pool = [];
   g.queue = [];
   g.index = 0;
   g.phase = 'setup';
   g.selected = null;
   g.answered = false;
-  g.timeLeft = 20;
+  g.roundTimeLeft = 60;
   g.lastPoints = 0;
   if (!g.category) g.category = 'mix';
+  if (!g.difficulty) g.difficulty = 'mix';
 
   renderTriviaTeams();
   renderTriviaCategories();
+  renderTriviaDifficulties();
   $triviaSetup.classList.remove('hidden');
   $triviaPlay.classList.add('hidden');
   $triviaResult.classList.add('hidden');
@@ -1290,11 +1303,12 @@ function setupTriviaTeams() {
 
 function renderTriviaTeams() {
   const g = state.games.trivia;
+  const color = (letter) => letter === 'A' ? 'var(--cyan)' : 'var(--amber)';
   const renderTeam = (letter, arr) => `
-    <div class="team-chip" style="border-color:${letter === 'A' ? 'var(--cyan)' : 'var(--violet)'};">
+    <div class="team-chip" style="border-color:${color(letter)};">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-weight:700; color:${letter === 'A' ? 'var(--cyan)' : 'var(--violet)'}">Equipo ${letter}</span>
-        <span class="score-value" style="color:${letter === 'A' ? 'var(--cyan)' : 'var(--violet)'}; font-size:1.5rem;">${letter === 'A' ? g.scoreA : g.scoreB}</span>
+        <span style="font-weight:700; color:${color(letter)}">Equipo ${letter}</span>
+        <span class="score-value" style="color:${color(letter)}; font-size:1.5rem;">${letter === 'A' ? g.scoreA : g.scoreB}</span>
       </div>
       <div class="team-list">${arr.map((p) => `${p.emoji} ${escapeHtml(p.name)}`).join(' · ')}</div>
     </div>
@@ -1331,11 +1345,44 @@ function setTriviaCategory(key) {
   renderTriviaCategories();
 }
 
+function renderTriviaDifficulties() {
+  const g = state.games.trivia;
+  const diffs = [
+    { key: 'normal', name: 'Normal', emoji: '😌' },
+    { key: 'hard', name: 'Difícil', emoji: '🔥' },
+    { key: 'mix', name: 'Mix', emoji: '🎲' },
+  ];
+  $triviaDiffs.innerHTML = diffs.map((d) => `
+    <button type="button" class="trivia-cat trivia-diff ${g.difficulty === d.key ? 'active' : ''}" data-diff="${d.key}">
+      <span class="trivia-cat-emoji">${d.emoji}</span>
+      <span>${escapeHtml(d.name)}</span>
+    </button>
+  `).join('');
+}
+
+function setTriviaDifficulty(key) {
+  const g = state.games.trivia;
+  g.difficulty = key;
+  renderTriviaDifficulties();
+}
+
 function buildTriviaQueue() {
   const g = state.games.trivia;
   const all = PREVIAPP_DATA.trivia.questions;
-  const pool = g.category === 'mix' ? Object.values(all).flat() : (all[g.category] || []);
-  g.queue = shuffle(pool).slice(0, 10);
+  let pool = g.category === 'mix' ? Object.values(all).flat() : (all[g.category] || []);
+  if (pool.length === 0) pool = Object.values(all).flat();
+
+  const diff = g.difficulty || 'mix';
+  if (diff === 'hard') {
+    pool = shuffle(pool.filter((q) => q.d === 2)).concat(shuffle(pool.filter((q) => q.d !== 2)));
+  } else if (diff === 'normal') {
+    pool = shuffle(pool.filter((q) => q.d !== 2)).concat(shuffle(pool.filter((q) => q.d === 2)));
+  } else {
+    pool = shuffle(pool);
+  }
+  g.pool = pool;
+  g.queue = pool.slice();
+  g.index = 0;
 }
 
 function startTrivia() {
@@ -1344,15 +1391,89 @@ function startTrivia() {
   g.scoreA = 0;
   g.scoreB = 0;
   g.turn = 'A';
+  g.round = 'A';
   g.index = 0;
-  g.phase = 'play';
   g.selected = null;
   g.answered = false;
+  g.roundTimeLeft = 60;
   $triviaSetup.classList.add('hidden');
   $triviaResult.classList.add('hidden');
   $triviaPlay.classList.remove('hidden');
   renderTriviaTeams();
+  startTriviaRound('A');
+}
+
+function updateTriviaTeamTheme() {
+  const g = state.games.trivia;
+  $triviaPlay.classList.remove('team-a', 'team-b');
+  $triviaPlay.classList.add(g.round === 'A' ? 'team-a' : 'team-b');
+  $triviaTurnLabel.textContent = 'Turno del Equipo ' + g.round;
+}
+
+function startTriviaRound(team, lock) {
+  const g = state.games.trivia;
+  if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  if (g.advanceId) { clearTimeout(g.advanceId); g.advanceId = null; }
+  g.round = team;
+  g.turn = team;
+  g.phase = 'ready';
+  g.readyLockUntil = lock ? Date.now() + 400 : 0;
+  g.answered = false;
+  g.selected = null;
+  g.roundTimeLeft = 60;
+  updateTriviaTeamTheme();
+  renderTriviaTeams();
+  $triviaRoundIntro.classList.remove('hidden');
+  $triviaQuestionStage.classList.add('hidden');
+  $triviaRoundBadge.textContent = 'Equipo ' + team;
+  $triviaRoundTitle.textContent = 'Turno del Equipo ' + team;
+  $triviaRoundDesc.textContent = '60 segundos para responder la mayor cantidad de preguntas.';
+  $triviaRoundScore.textContent = (team === 'A' ? g.scoreA : g.scoreB) + ' pts';
+  $btnTriviaRoundStart.textContent = 'Empezar turno';
+}
+
+function beginTriviaRound() {
+  const g = state.games.trivia;
+  if (g.phase !== 'ready') return;
+  g.phase = 'playing';
+  g.roundTimeLeft = 60;
+  $triviaRoundIntro.classList.add('hidden');
+  $triviaQuestionStage.classList.remove('hidden');
+  updateTriviaTeamTheme();
+  renderTriviaTeams();
+  startTriviaTimer();
   renderTriviaQuestion();
+}
+
+function renderTriviaRoundEnd() {
+  const g = state.games.trivia;
+  g.phase = 'roundEnd';
+  updateTriviaTeamTheme();
+  $triviaQuestionStage.classList.add('hidden');
+  $triviaRoundIntro.classList.remove('hidden');
+  const score = g.round === 'A' ? g.scoreA : g.scoreB;
+  const nextTeam = g.round === 'A' ? 'B' : 'A';
+  $triviaRoundBadge.textContent = 'Equipo ' + g.round;
+  $triviaRoundTitle.textContent = 'Fin del turno del Equipo ' + g.round;
+  $triviaRoundScore.textContent = score + ' pts';
+  if (g.round === 'A') {
+    $triviaRoundDesc.textContent = `Sumaron ${score} puntos. Pasá el celular al Equipo ${nextTeam}.`;
+    $btnTriviaRoundStart.textContent = 'Empezar turno del Equipo ' + nextTeam;
+  } else {
+    $triviaRoundDesc.textContent = `Sumaron ${score} puntos. ¡A ver quién ganó!`;
+    $btnTriviaRoundStart.textContent = 'Ver resultados';
+  }
+}
+
+function handleTriviaRoundButton() {
+  const g = state.games.trivia;
+  if (Date.now() < (g.readyLockUntil || 0)) return;
+  if (g.phase === 'ready') {
+    beginTriviaRound();
+  } else if (g.phase === 'roundEnd') {
+    if (g.round === 'A') startTriviaRound('B', true);
+    else endTrivia();
+  }
 }
 
 function triviaTypeLabel(type) {
@@ -1366,24 +1487,23 @@ function triviaTypeLabel(type) {
 
 function renderTriviaQuestion() {
   const g = state.games.trivia;
+  if (g.phase !== 'playing') return;
+  if (g.index >= g.queue.length) {
+    g.queue = g.queue.concat(shuffle(g.pool));
+  }
   const q = g.queue[g.index];
-  if (!q) { endTrivia(); return; }
-  if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  if (!q) { endTriviaRound(); return; }
   g.selected = null;
   g.answered = false;
-  g.timeLeft = 20;
-  g.phase = 'play';
 
-  $triviaProgress.textContent = `Pregunta ${g.index + 1} de ${g.queue.length}`;
-  $triviaTimer.textContent = g.timeLeft;
-  $triviaTimer.classList.remove('urgent');
-  $triviaTurnLabel.textContent = 'Turno del Equipo ' + g.turn;
-  $triviaTurnLabel.style.color = g.turn === 'A' ? 'var(--cyan)' : 'var(--violet)';
+  $triviaProgress.textContent = `Equipo ${g.round} · Pregunta ${g.index + 1}`;
+  $triviaTimer.textContent = formatTime(g.roundTimeLeft);
+  $triviaTimer.classList.toggle('urgent', g.roundTimeLeft <= 10);
+  updateTriviaTeamTheme();
   $triviaType.textContent = triviaTypeLabel(q.type);
   $triviaQuestion.textContent = q.q;
   $triviaFeedback.classList.add('hidden');
   $triviaFeedback.innerHTML = '';
-  $btnTriviaNext.classList.add('hidden');
 
   $triviaOptions.innerHTML = '';
   q.options.forEach((opt, i) => {
@@ -1395,39 +1515,33 @@ function renderTriviaQuestion() {
     b.addEventListener('click', () => answerTrivia(i));
     $triviaOptions.appendChild(b);
   });
-
-  startTriviaTimer();
 }
 
 function startTriviaTimer() {
   const g = state.games.trivia;
   if (g.timerId) clearInterval(g.timerId);
+  $triviaTimer.textContent = formatTime(g.roundTimeLeft);
+  $triviaTimer.classList.toggle('urgent', g.roundTimeLeft <= 10);
   g.timerId = setInterval(() => {
-    g.timeLeft--;
-    $triviaTimer.textContent = g.timeLeft;
-    if (g.timeLeft <= 5) $triviaTimer.classList.add('urgent');
-    if (g.timeLeft <= 0) {
-      clearInterval(g.timerId);
-      g.timerId = null;
-      answerTrivia(-1);
-    }
+    g.roundTimeLeft--;
+    $triviaTimer.textContent = formatTime(Math.max(0, g.roundTimeLeft));
+    if (g.roundTimeLeft <= 10) $triviaTimer.classList.add('urgent');
+    if (g.roundTimeLeft <= 0) endTriviaRound();
   }, 1000);
 }
 
 function answerTrivia(choice) {
   const g = state.games.trivia;
-  if (g.answered || g.phase !== 'play') return;
+  if (g.answered || g.phase !== 'playing') return;
   const q = g.queue[g.index];
   if (!q) return;
   g.answered = true;
-  if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
 
   const correct = choice === q.answer;
   let pts = 0;
   if (correct) {
     pts = 10;
-    if (g.timeLeft >= 10) pts += 5; // bonus por responder rápido
-    if (g.turn === 'A') g.scoreA += pts; else g.scoreB += pts;
+    if (g.round === 'A') g.scoreA += pts; else g.scoreB += pts;
     playCorrect();
     vibrate(60);
   } else {
@@ -1446,29 +1560,36 @@ function answerTrivia(choice) {
 
   $triviaFeedback.classList.remove('hidden');
   if (correct) {
-    const bonus = pts > 10 ? ' ⚡ Bonus velocidad +5' : '';
-    $triviaFeedback.innerHTML = `<div class="trivia-fb-title ok">✅ ¡Correcto! +${pts} pts${bonus}</div>`;
+    $triviaFeedback.innerHTML = `<div class="trivia-fb-title ok">✅ ¡Correcto! +${pts} pts</div>`;
   } else {
-    const chosen = choice >= 0 ? q.options[choice] : 'se acabó el tiempo';
-    $triviaFeedback.innerHTML = `<div class="trivia-fb-title bad">❌ ${choice >= 0 ? 'Incorrecto' : '¡Tiempo!'} · Elegiste: ${escapeHtml(chosen)}</div><div class="trivia-fb-answer">Respuesta correcta: <strong>${escapeHtml(q.options[q.answer])}</strong></div>`;
+    const chosen = choice >= 0 ? q.options[choice] : 'sin respuesta';
+    $triviaFeedback.innerHTML = `<div class="trivia-fb-title bad">❌ ${choice >= 0 ? 'Incorrecto' : '¡Tiempo!'} · Elegiste: ${escapeHtml(chosen)}</div><div class="trivia-fb-answer">Era: <strong>${escapeHtml(q.options[q.answer])}</strong></div>`;
   }
-  $btnTriviaNext.textContent = g.index + 1 >= g.queue.length ? 'Ver resultado final' : 'Siguiente pregunta';
-  $btnTriviaNext.classList.remove('hidden');
   renderTriviaTeams();
+
+  if (g.advanceId) clearTimeout(g.advanceId);
+  g.advanceId = setTimeout(() => {
+    g.advanceId = null;
+    if (g.phase !== 'playing') return;
+    g.index++;
+    renderTriviaQuestion();
+  }, 1100);
 }
 
-function nextTriviaQuestion() {
+function endTriviaRound() {
   const g = state.games.trivia;
-  if (!g.answered) return;
-  g.index++;
-  if (g.index >= g.queue.length) { endTrivia(); return; }
-  g.turn = g.turn === 'A' ? 'B' : 'A';
-  renderTriviaQuestion();
+  if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  if (g.advanceId) { clearTimeout(g.advanceId); g.advanceId = null; }
+  if (g.phase !== 'playing') return;
+  playTack();
+  vibrate(80);
+  renderTriviaRoundEnd();
 }
 
 function endTrivia() {
   const g = state.games.trivia;
   if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  if (g.advanceId) { clearTimeout(g.advanceId); g.advanceId = null; }
   g.phase = 'result';
   $triviaPlay.classList.add('hidden');
   $triviaSetup.classList.add('hidden');
@@ -1815,12 +1936,16 @@ function initListeners() {
   // Duelo de Cerebros (trivia)
   $btnTriviaShuffle.addEventListener('click', shuffleTriviaTeams);
   $btnTriviaStart.addEventListener('click', startTrivia);
-  $btnTriviaNext.addEventListener('click', nextTriviaQuestion);
+  $btnTriviaRoundStart.addEventListener('click', handleTriviaRoundButton);
   $btnTriviaPlayAgain.addEventListener('click', triviaPlayAgain);
   $btnTriviaMenu.addEventListener('click', () => navigate('hub'));
   $triviaCats.addEventListener('click', (e) => {
     const btn = e.target.closest('.trivia-cat');
     if (btn) setTriviaCategory(btn.dataset.cat);
+  });
+  $triviaDiffs.addEventListener('click', (e) => {
+    const btn = e.target.closest('.trivia-diff');
+    if (btn) setTriviaDifficulty(btn.dataset.diff);
   });
 
   // Reglas por juego (abren modal)
@@ -1844,7 +1969,7 @@ function initListeners() {
         probable: '<ul><li>Aparece una pregunta.</li><li>Pasá el celu jugador por jugador.</li><li>Cada uno vota en secreto a quién elige.</li><li>Al terminar se muestra el podio con porcentajes.</li></ul>',
         mimica: '<ul><li>Los equipos se dividen al azar (A y B).</li><li>Un representante hace mímica con la tarjeta (concepto + restricción).</li><li>Tienen 60 segundos. ¡Adivinó! suma +1, Pasar resta 5 segundos.</li><li>Gana el equipo con más puntos.</li></ul>',
         verdad: '<ul><li>Girá la ruleta para elegir a un jugador.</li><li>Elegí entre Verdad, Reto o Trago.</li><li>Cumplí el desafío y seguí jugando.</li></ul>',
-        trivia: '<ul><li>Se arman dos equipos al azar (A y B).</li><li>Elegí una temática o jugá en Mix.</li><li>Respondan por turnos: opción múltiple, verdadero/falso, emojis o pistas.</li><li>Correcto suma +10; si responden en menos de 10 segundos, +5 de bonus.</li><li>Si se acaba el tiempo o fallan, no suman. Gana el equipo con más puntos.</li></ul>',
+        trivia: '<ul><li>Se arman dos equipos al azar (A y B).</li><li>Elegí temática y dificultad: Normal, Difícil o Mix.</li><li>Cada equipo tiene 60 segundos para responder la mayor cantidad de preguntas.</li><li>Correcto suma +10. No hay penalidad por fallar.</li><li>Gana el equipo con más puntos después de los dos turnos.</li></ul>',
       };
       $modalTitle.textContent = titles[key] || 'Reglas';
       $modalContent.innerHTML = contents[key] || '<p>Sin reglas definidas.</p>';

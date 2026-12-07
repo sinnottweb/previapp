@@ -612,7 +612,7 @@ p {
 }
 
 .team-score.team-a .num { color: var(--cyan); }
-.team-score.team-b .num { color: var(--violet); }
+.team-score.team-b .num { color: var(--amber); }
 
 .team-list {
   font-size: 0.82rem;
@@ -646,7 +646,7 @@ p {
   line-height: 1;
 }
 .mls-a strong { color: var(--cyan); }
-.mls-b strong { color: var(--violet); }
+.mls-b strong { color: var(--amber); }
 
 /* ---------- Mímica: carta activa ---------- */
 .mimic-card {
@@ -1409,15 +1409,16 @@ select {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
+  min-width: 72px;
   height: 44px;
-  border-radius: 50%;
+  padding: 0 12px;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
-  border: 2px solid rgba(255, 255, 255, 0.25);
+  border: 2px solid var(--team-color, rgba(255, 255, 255, 0.25));
   font-family: var(--font-head);
-  font-size: 1.4rem;
+  font-size: 1.35rem;
   line-height: 1;
-  color: var(--amber);
+  color: var(--team-color, var(--amber));
 }
 .trivia-timer.urgent {
   color: #fff;
@@ -1527,4 +1528,88 @@ select {
 }
 .trivia-fb-answer strong {
   color: var(--amber);
+}
+
+/* ---------- Trivia: colores por equipo y pantalla de turno ---------- */
+#trivia-play {
+  --team-color: var(--cyan);
+  --team-glow: rgba(56, 189, 248, 0.45);
+  --team-grad: linear-gradient(180deg, #38bdf8, #1d4ed8);
+  --team-text: #ffffff;
+  border-top: 5px solid var(--team-color);
+}
+#trivia-play.team-a {
+  --team-color: var(--cyan);
+  --team-glow: rgba(56, 189, 248, 0.45);
+  --team-grad: linear-gradient(180deg, #38bdf8, #1d4ed8);
+  --team-text: #ffffff;
+}
+#trivia-play.team-b {
+  --team-color: var(--amber);
+  --team-glow: rgba(255, 210, 74, 0.45);
+  --team-grad: linear-gradient(180deg, #ffd24a, #f59e0b);
+  --team-text: #3b2200;
+}
+#trivia-play #trivia-turn-label {
+  color: var(--team-color);
+}
+#trivia-play.team-a .trivia-type {
+  background: rgba(111, 227, 255, 0.18);
+  color: var(--cyan);
+}
+#trivia-play.team-b .trivia-type {
+  background: rgba(255, 210, 74, 0.18);
+  color: var(--amber);
+}
+#trivia-play.team-a .trivia-opt {
+  border-left-color: rgba(56, 189, 248, 0.8);
+}
+#trivia-play.team-b .trivia-opt {
+  border-left-color: rgba(255, 210, 74, 0.85);
+}
+#trivia-play #btn-trivia-round-start {
+  background: var(--team-grad);
+  color: var(--team-text);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25), 0 10px 20px var(--team-glow);
+}
+#trivia-play #btn-trivia-round-start:active {
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 4px 10px var(--team-glow);
+}
+
+.trivia-round-intro {
+  text-align: center;
+  padding: 10px 4px 4px;
+}
+.trivia-round-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 18px;
+  border-radius: 999px;
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 1rem;
+  background: var(--team-grad);
+  color: var(--team-text);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+  margin-bottom: 10px;
+}
+.trivia-round-intro h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-head);
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+.trivia-round-desc {
+  color: var(--text-dim);
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+.trivia-round-score {
+  font-family: var(--font-head);
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: var(--team-color);
+  line-height: 1;
+  margin-bottom: 6px;
 }

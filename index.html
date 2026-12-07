@@ -293,10 +293,10 @@
               <span class="score-value team-score-a" style="color:var(--cyan); font-size:1.5rem;">0</span>
             </div>
           </div>
-          <div class="team-chip" style="border-color:var(--violet);">
+          <div class="team-chip" style="border-color:var(--amber);">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-weight:700; color:var(--violet);">Equipo B</span>
-              <span class="score-value team-score-b" style="color:var(--violet); font-size:1.5rem;">0</span>
+              <span style="font-weight:700; color:var(--amber);">Equipo B</span>
+              <span class="score-value team-score-b" style="color:var(--amber); font-size:1.5rem;">0</span>
             </div>
           </div>
         </div>
@@ -361,29 +361,40 @@
         <button id="btn-trivia-shuffle" class="btn btn-outline btn-lg mt-12">Mezclar equipos</button>
         <div class="label mt-16">Elegí la temática</div>
         <div class="trivia-cats" id="trivia-categories"></div>
+        <div class="label mt-16">Dificultad</div>
+        <div class="trivia-cats" id="trivia-difficulties"></div>
         <button id="btn-trivia-start" class="btn btn-primary btn-lg mt-16">Empezar trivia</button>
         <div class="text-center" style="color:var(--text-dim); font-size:0.85rem; margin-top:8px;">
-          Preguntas de la temática elegida · 20 segundos cada una · +10 por acierto y +5 si responden rápido.
+          Dos turnos de 60 segundos · +10 por respuesta correcta · gana el que más sume.
         </div>
       </div>
 
       <div id="trivia-play" class="card hidden">
-        <div class="trivia-top">
-          <div class="label" id="trivia-turn-label">Turno del Equipo A</div>
-          <div class="trivia-scoreline">
-            <span class="mls mls-a">Equipo A <strong id="trivia-score-a">0</strong></span>
-            <span class="mls mls-b">Equipo B <strong id="trivia-score-b">0</strong></span>
+        <div id="trivia-round-intro" class="trivia-round-intro hidden">
+          <div class="trivia-round-badge" id="trivia-round-badge">Equipo A</div>
+          <h2 id="trivia-round-title">Turno del Equipo A</h2>
+          <p class="trivia-round-desc" id="trivia-round-desc">60 segundos para responder la mayor cantidad de preguntas.</p>
+          <div class="trivia-round-score" id="trivia-round-score">0 pts</div>
+          <button id="btn-trivia-round-start" class="btn btn-primary btn-lg mt-16">Empezar turno</button>
+        </div>
+
+        <div id="trivia-question-stage" class="hidden">
+          <div class="trivia-top">
+            <div class="label" id="trivia-turn-label">Turno del Equipo A</div>
+            <div class="trivia-scoreline">
+              <span class="mls mls-a">Equipo A <strong id="trivia-score-a">0</strong></span>
+              <span class="mls mls-b">Equipo B <strong id="trivia-score-b">0</strong></span>
+            </div>
           </div>
+          <div class="trivia-progress">
+            <span id="trivia-progress-text">Equipo A · Pregunta 1</span>
+            <span class="trivia-timer" id="trivia-timer">1:00</span>
+          </div>
+          <div class="trivia-type" id="trivia-type">Elegí la opción correcta</div>
+          <div class="trivia-question" id="trivia-question">...</div>
+          <div class="trivia-options" id="trivia-options"></div>
+          <div class="trivia-feedback hidden" id="trivia-feedback"></div>
         </div>
-        <div class="trivia-progress">
-          <span id="trivia-progress-text">Pregunta 1 de 10</span>
-          <span class="trivia-timer" id="trivia-timer">20</span>
-        </div>
-        <div class="trivia-type" id="trivia-type">Elegí la opción correcta</div>
-        <div class="trivia-question" id="trivia-question">...</div>
-        <div class="trivia-options" id="trivia-options"></div>
-        <div class="trivia-feedback hidden" id="trivia-feedback"></div>
-        <button id="btn-trivia-next" class="btn btn-primary btn-lg mt-16 hidden">Siguiente pregunta</button>
       </div>
 
       <div id="trivia-result" class="card hidden text-center">
@@ -395,10 +406,10 @@
               <span class="score-value" id="trivia-result-a" style="color:var(--cyan); font-size:1.5rem;">0</span>
             </div>
           </div>
-          <div class="team-chip" style="border-color:var(--violet);">
+          <div class="team-chip" style="border-color:var(--amber);">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-weight:700; color:var(--violet);">Equipo B</span>
-              <span class="score-value" id="trivia-result-b" style="color:var(--violet); font-size:1.5rem;">0</span>
+              <span style="font-weight:700; color:var(--amber);">Equipo B</span>
+              <span class="score-value" id="trivia-result-b" style="color:var(--amber); font-size:1.5rem;">0</span>
             </div>
           </div>
         </div>
