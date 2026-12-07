@@ -3,6 +3,13 @@
     { "src": "/style.css", "dest": "/style.css" },
     { "src": "/app.js", "dest": "/app.js" },
     { "src": "/data.js", "dest": "/data.js" },
+    { "src": "/favicon.ico", "dest": "/favicon.ico" },
+    { "src": "/favicon-16.png", "dest": "/favicon-16.png" },
+    { "src": "/favicon-32.png", "dest": "/favicon-32.png" },
+    { "src": "/favicon-48.png", "dest": "/favicon-48.png" },
+    { "src": "/favicon-192.png", "dest": "/favicon-192.png" },
+    { "src": "/favicon-512.png", "dest": "/favicon-512.png" },
+    { "src": "/apple-touch-icon.png", "dest": "/apple-touch-icon.png" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
 }
