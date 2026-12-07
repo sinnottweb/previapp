@@ -8,25 +8,26 @@
   --font-head: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
   --font: 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
 
-  --bg: #2b1566;
-  --bg-panel: rgba(43, 30, 100, 0.82);
+  /* Paleta argentina: celeste, blanco y dorado (sol de mayo) sobre azul profundo */
+  --bg: #082a5c;
+  --bg-panel: rgba(8, 40, 92, 0.82);
   --bg-elev: rgba(255, 255, 255, 0.14);
 
   --text: #ffffff;
-  --text-dim: #d6cffb;
+  --text-dim: #cfe6ff;
 
-  --violet: #b794ff;
-  --cyan: #53e0ff;
+  --violet: #8ec5ff;
+  --cyan: #6fe3ff;
   --amber: #ffd24a;
   --red: #ff6b81;
   --green: #5cf08a;
-  --pink: #ff8ad4;
+  --pink: #ff9ad5;
   --blue: #5aa9ff;
-  --orange: #ff9b3d;
+  --orange: #ffb347;
 
-  --violet-glow: rgba(139, 92, 246, 0.55);
-  --cyan-glow: rgba(34, 211, 238, 0.55);
-  --amber-glow: rgba(251, 191, 36, 0.55);
+  --violet-glow: rgba(56, 189, 248, 0.55);
+  --cyan-glow: rgba(125, 211, 252, 0.55);
+  --amber-glow: rgba(246, 180, 14, 0.55);
   --red-glow: rgba(239, 68, 68, 0.55);
   --green-glow: rgba(34, 197, 94, 0.55);
 
@@ -43,7 +44,7 @@
 }
 
 html {
-  background: #2b1566;
+  background: #082a5c;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -74,11 +75,12 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 15% 6%, rgba(236, 72, 153, 0.50), transparent 38%),
-    radial-gradient(circle at 88% 10%, rgba(34, 211, 238, 0.42), transparent 40%),
-    radial-gradient(circle at 50% 88%, rgba(59, 130, 246, 0.45), transparent 46%),
-    radial-gradient(circle at 8% 92%, rgba(250, 204, 21, 0.28), transparent 42%),
-    linear-gradient(180deg, #6d28d9 0%, #4c1d95 45%, #2b1566 100%);
+    radial-gradient(circle at 50% 0%, rgba(255, 210, 74, 0.50), transparent 30%),
+    radial-gradient(circle at 15% 8%, rgba(125, 211, 252, 0.48), transparent 38%),
+    radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.30), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(14, 116, 205, 0.50), transparent 48%),
+    radial-gradient(circle at 8% 92%, rgba(246, 180, 14, 0.22), transparent 42%),
+    linear-gradient(180deg, #2f8fe0 0%, #155aa8 45%, #082a5c 100%);
 }
 
 @supports (-webkit-touch-callout: none) {
@@ -250,11 +252,11 @@ p {
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #a855f7, #7c3aed);
-  box-shadow: 0 5px 0 #5b21b6, 0 10px 20px rgba(124, 58, 237, 0.45);
+  background: linear-gradient(180deg, #38bdf8, #1d4ed8);
+  box-shadow: 0 5px 0 #1e3a8a, 0 10px 20px rgba(29, 78, 216, 0.45);
 }
 .btn-primary:active {
-  box-shadow: 0 1px 0 #5b21b6, 0 4px 10px rgba(124, 58, 237, 0.4);
+  box-shadow: 0 1px 0 #1e3a8a, 0 4px 10px rgba(29, 78, 216, 0.4);
 }
 
 .btn-cyan {
@@ -281,6 +283,15 @@ p {
 }
 .btn-red:active {
   box-shadow: 0 1px 0 #9f1239, 0 4px 10px rgba(225, 29, 72, 0.35);
+}
+
+.btn-green {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: #052e16;
+  box-shadow: 0 5px 0 #15803d, 0 10px 20px rgba(22, 163, 74, 0.4);
+}
+.btn-green:active {
+  box-shadow: 0 1px 0 #15803d, 0 4px 10px rgba(22, 163, 74, 0.35);
 }
 
 .btn-outline {
@@ -499,19 +510,19 @@ p {
 }
 
 .game-card[data-key="impostor"] {
-  background: linear-gradient(160deg, #9b6bff, #6d28d9);
+  background: linear-gradient(160deg, #5ab0ff, #1d4ed8);
 }
 .game-card[data-key="bomba"] {
-  background: linear-gradient(160deg, #ff9b3d, #ea580c);
+  background: linear-gradient(160deg, #ffd24a, #d97706);
 }
 .game-card[data-key="probable"] {
-  background: linear-gradient(160deg, #46c2ff, #0369a1);
+  background: linear-gradient(160deg, #7dd3fc, #0369a1);
 }
 .game-card[data-key="mimica"] {
-  background: linear-gradient(160deg, #3ee0a3, #059669);
+  background: linear-gradient(160deg, #5eead4, #0f766e);
 }
 .game-card[data-key="verdad"] {
-  background: linear-gradient(160deg, #ff8ad4, #db2777);
+  background: linear-gradient(160deg, #ffb0e0, #db2777);
 }
 
 .game-header {
@@ -609,6 +620,33 @@ p {
   margin-top: 6px;
   line-height: 1.6;
 }
+
+/* Marcador en vivo durante el turno de mímica */
+.mimica-live-score {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.mls {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.mls strong {
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.mls-a strong { color: var(--cyan); }
+.mls-b strong { color: var(--violet); }
 
 /* ---------- Mímica: carta activa ---------- */
 .mimic-card {

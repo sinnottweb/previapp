@@ -41,6 +41,9 @@ try {
   if (localStorage.getItem('previapp_bomba_mode') === 'turbina') bombaMode = 'turbina';
 } catch (e) { /* localStorage no disponible */ }
 
+// Token para cancelar la animación de la ruleta al salir de la pantalla.
+let rouletteSpinToken = 0;
+
 // ============================================================================
 // REFERENCIAS DOM
 // ============================================================================
@@ -279,8 +282,25 @@ function showScreen(id) {
 }
 
 function navigate(id) {
+  // Al volver al menú, reiniciar por completo el juego que estaba abierto
+  // (detiene temporizadores, animaciones y borra el estado de la partida).
+  if (id === 'hub' && state.currentGame) resetCurrentGame();
   state.currentScreen = id;
   showScreen(id);
+}
+
+function resetCurrentGame() {
+  const key = state.currentGame;
+  if (!key || !state.games[key]) return;
+  const g = state.games[key];
+  // Detener temporizadores / animaciones activas
+  if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  if (key === 'bomba') g.phase = 'idle';
+  if (key === 'impostor') g.debateRunning = false;
+  if (key === 'verdad') rouletteSpinToken++;
+  // Resetear solo ese juego a sus valores iniciales
+  state.games[key] = JSON.parse(JSON.stringify(DEFAULTS[key]));
+  state.currentGame = null;
 }
 
 // ============================================================================
@@ -1113,6 +1133,10 @@ function renderMimicaTeams() {
   `;
   $mimTeams.innerHTML = renderTeam('A', g.teamA) + renderTeam('B', g.teamB);
   $mimTurnLabel.textContent = 'Turno del Equipo ' + g.turn;
+  const liveA = $('#mimica-live-a');
+  const liveB = $('#mimica-live-b');
+  if (liveA) liveA.textContent = g.scoreA;
+  if (liveB) liveB.textContent = g.scoreB;
 }
 
 function startMimicaTurn() {
@@ -1165,8 +1189,8 @@ function endMimicaCard() {
 function updateMimicaResultUI() {
   const g = state.games.mimica;
   // actualizar ambos paneles (setup y resultado) que comparten la clase
-  $$('#mimica .team-score-a').forEach((el) => (el.textContent = g.scoreA));
-  $$('#mimica .team-score-b').forEach((el) => (el.textContent = g.scoreB));
+  $$('#screen-mimica .team-score-a').forEach((el) => (el.textContent = g.scoreA));
+  $$('#screen-mimica .team-score-b').forEach((el) => (el.textContent = g.scoreB));
   const winnerText = g.scoreA > g.scoreB ? '¡Ganó el Equipo A!' : g.scoreB > g.scoreA ? '¡Ganó el Equipo B!' : '¡Empate!';
   $mimWinner.textContent = winnerText;
 }
@@ -1210,6 +1234,7 @@ function shuffleMimicaTeams() {
 // JUEGO 5: VERDAD, RETO O TRAGO (ruleta Canvas)
 // ============================================================================
 function resetVerdadUI() {
+  rouletteSpinToken++;
   const g = state.games.verdad;
   g.phase = 'idle';
   g.selected = null;
@@ -1276,6 +1301,7 @@ function drawRoulette() {
 function spinRoulette() {
   ensureAudio();
   if (state.players.length === 0) return;
+  const myToken = ++rouletteSpinToken;
   const g = state.games.verdad;
   const n = state.players.length;
   const selectedIdx = Math.floor(Math.random() * n);
@@ -1300,6 +1326,7 @@ function spinRoulette() {
   const duration = 3200;
 
   function animate(timestamp) {
+    if (myToken !== rouletteSpinToken) return;
     if (!start) start = timestamp;
     const t = Math.min(1, (timestamp - start) / duration);
     // ease-out
