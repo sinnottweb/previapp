@@ -27,6 +27,7 @@ const DEFAULTS = {
   probable: { phase: 'idle', question: null, current: 0, votes: {}, votedBy: [] },
   mimica: { phase: 'setup', teamA: [], teamB: [], scoreA: 0, scoreB: 0, turn: 'A', cardIndex: 0, cards: [], timerId: null, timeLeft: 60 },
   verdad: { phase: 'idle', selected: null, choice: null },
+  trivia: { phase: 'setup', teamA: [], teamB: [], scoreA: 0, scoreB: 0, turn: 'A', category: 'mix', queue: [], index: 0, selected: null, answered: false, timeLeft: 20, timerId: null, lastPoints: 0 },
 };
 
 let state = {
@@ -159,6 +160,29 @@ const $verdadContent = $('#verdad-content');
 const $verdadContentTitle = $('#verdad-content-title');
 const $verdadContentText = $('#verdad-content-text');
 const $btnVerdadDone = $('#btn-verdad-done');
+
+// Duelo de Cerebros (trivia)
+const $triviaSetup = $('#trivia-setup');
+const $triviaPlay = $('#trivia-play');
+const $triviaResult = $('#trivia-result');
+const $triviaTeams = $('#trivia-teams');
+const $triviaCats = $('#trivia-categories');
+const $triviaTurnLabel = $('#trivia-turn-label');
+const $triviaScoreA = $('#trivia-score-a');
+const $triviaScoreB = $('#trivia-score-b');
+const $triviaProgress = $('#trivia-progress-text');
+const $triviaTimer = $('#trivia-timer');
+const $triviaType = $('#trivia-type');
+const $triviaQuestion = $('#trivia-question');
+const $triviaOptions = $('#trivia-options');
+const $triviaFeedback = $('#trivia-feedback');
+const $btnTriviaNext = $('#btn-trivia-next');
+const $triviaResultA = $('#trivia-result-a');
+const $triviaResultB = $('#trivia-result-b');
+const $triviaWinner = $('#trivia-winner-text');
+const $btnTriviaStart = $('#btn-trivia-start');
+const $btnTriviaPlayAgain = $('#btn-trivia-playagain');
+const $btnTriviaMenu = $('#btn-trivia-menu');
 
 // Modal
 const $modalRules = $('#modal-rules');
@@ -384,6 +408,7 @@ function renderHub() {
     { key: 'probable', ...PREVIAPP_DATA.probable },
     { key: 'mimica', ...PREVIAPP_DATA.mimica },
     { key: 'verdad', ...PREVIAPP_DATA.verdad },
+    { key: 'trivia', ...PREVIAPP_DATA.trivia },
   ];
   games.forEach((g) => {
     const el = document.createElement('div');
@@ -409,6 +434,7 @@ function getGameOneLiner(key) {
     probable: 'Votá en secreto quién encaja más con la pregunta.',
     mimica: 'Equipos A vs B: mímica y sonidos contra el reloj.',
     verdad: 'Ruleta: elegí entre verdad, reto o trago.',
+    trivia: 'Trivia por equipos: temáticas, emojis y puntos por velocidad.',
   };
   return lines[key] || '';
 }
@@ -480,6 +506,9 @@ function openGame(key) {
   } else if (key === 'verdad') {
     navigate('verdad');
     resetVerdadUI();
+  } else if (key === 'trivia') {
+    setupTriviaTeams();
+    navigate('trivia');
   }
 }
 
@@ -1231,6 +1260,222 @@ function shuffleMimicaTeams() {
 }
 
 // ============================================================================
+// JUEGO 6: DUELO DE CEREBROS (trivia por equipos)
+// ============================================================================
+function setupTriviaTeams() {
+  const g = state.games.trivia;
+  if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  const teams = splitIntoTeams(state.players);
+  g.teamA = teams.teamA;
+  g.teamB = teams.teamB;
+  g.scoreA = 0;
+  g.scoreB = 0;
+  g.turn = 'A';
+  g.queue = [];
+  g.index = 0;
+  g.phase = 'setup';
+  g.selected = null;
+  g.answered = false;
+  g.timeLeft = 20;
+  g.lastPoints = 0;
+  if (!g.category) g.category = 'mix';
+
+  renderTriviaTeams();
+  renderTriviaCategories();
+  $triviaSetup.classList.remove('hidden');
+  $triviaPlay.classList.add('hidden');
+  $triviaResult.classList.add('hidden');
+}
+
+function renderTriviaTeams() {
+  const g = state.games.trivia;
+  const renderTeam = (letter, arr) => `
+    <div class="team-chip" style="border-color:${letter === 'A' ? 'var(--cyan)' : 'var(--violet)'};">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-weight:700; color:${letter === 'A' ? 'var(--cyan)' : 'var(--violet)'}">Equipo ${letter}</span>
+        <span class="score-value" style="color:${letter === 'A' ? 'var(--cyan)' : 'var(--violet)'}; font-size:1.5rem;">${letter === 'A' ? g.scoreA : g.scoreB}</span>
+      </div>
+      <div class="team-list">${arr.map((p) => `${p.emoji} ${escapeHtml(p.name)}`).join(' · ')}</div>
+    </div>
+  `;
+  $triviaTeams.innerHTML = renderTeam('A', g.teamA) + renderTeam('B', g.teamB);
+  $triviaScoreA.textContent = g.scoreA;
+  $triviaScoreB.textContent = g.scoreB;
+  $triviaResultA.textContent = g.scoreA;
+  $triviaResultB.textContent = g.scoreB;
+}
+
+function renderTriviaCategories() {
+  const g = state.games.trivia;
+  const cats = PREVIAPP_DATA.trivia.categories;
+  $triviaCats.innerHTML = cats.map((c) => `
+    <button type="button" class="trivia-cat ${g.category === c.key ? 'active' : ''}" data-cat="${c.key}">
+      <span class="trivia-cat-emoji">${c.emoji}</span>
+      <span>${escapeHtml(c.name)}</span>
+    </button>
+  `).join('');
+}
+
+function setTriviaCategory(key) {
+  const g = state.games.trivia;
+  g.category = key;
+  renderTriviaCategories();
+}
+
+function buildTriviaQueue() {
+  const g = state.games.trivia;
+  const all = PREVIAPP_DATA.trivia.questions;
+  const pool = g.category === 'mix' ? Object.values(all).flat() : (all[g.category] || []);
+  g.queue = shuffle(pool).slice(0, 10);
+}
+
+function startTrivia() {
+  const g = state.games.trivia;
+  buildTriviaQueue();
+  g.scoreA = 0;
+  g.scoreB = 0;
+  g.turn = 'A';
+  g.index = 0;
+  g.phase = 'play';
+  g.selected = null;
+  g.answered = false;
+  $triviaSetup.classList.add('hidden');
+  $triviaResult.classList.add('hidden');
+  $triviaPlay.classList.remove('hidden');
+  renderTriviaTeams();
+  renderTriviaQuestion();
+}
+
+function triviaTypeLabel(type) {
+  return {
+    choice: 'Elegí la opción correcta',
+    tf: '¿Verdadero o falso?',
+    emoji: 'Adiviná por los emojis',
+    clue: 'Adiviná con la pista',
+  }[type] || 'Elegí la opción correcta';
+}
+
+function renderTriviaQuestion() {
+  const g = state.games.trivia;
+  const q = g.queue[g.index];
+  if (!q) { endTrivia(); return; }
+  if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  g.selected = null;
+  g.answered = false;
+  g.timeLeft = 20;
+  g.phase = 'play';
+
+  $triviaProgress.textContent = `Pregunta ${g.index + 1} de ${g.queue.length}`;
+  $triviaTimer.textContent = g.timeLeft;
+  $triviaTimer.classList.remove('urgent');
+  $triviaTurnLabel.textContent = 'Turno del Equipo ' + g.turn;
+  $triviaTurnLabel.style.color = g.turn === 'A' ? 'var(--cyan)' : 'var(--violet)';
+  $triviaType.textContent = triviaTypeLabel(q.type);
+  $triviaQuestion.textContent = q.q;
+  $triviaFeedback.classList.add('hidden');
+  $triviaFeedback.innerHTML = '';
+  $btnTriviaNext.classList.add('hidden');
+
+  $triviaOptions.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'trivia-opt';
+    b.dataset.idx = i;
+    b.innerHTML = `<span class="trivia-opt-letter">${String.fromCharCode(65 + i)}</span><span>${escapeHtml(opt)}</span>`;
+    b.addEventListener('click', () => answerTrivia(i));
+    $triviaOptions.appendChild(b);
+  });
+
+  startTriviaTimer();
+}
+
+function startTriviaTimer() {
+  const g = state.games.trivia;
+  if (g.timerId) clearInterval(g.timerId);
+  g.timerId = setInterval(() => {
+    g.timeLeft--;
+    $triviaTimer.textContent = g.timeLeft;
+    if (g.timeLeft <= 5) $triviaTimer.classList.add('urgent');
+    if (g.timeLeft <= 0) {
+      clearInterval(g.timerId);
+      g.timerId = null;
+      answerTrivia(-1);
+    }
+  }, 1000);
+}
+
+function answerTrivia(choice) {
+  const g = state.games.trivia;
+  if (g.answered || g.phase !== 'play') return;
+  const q = g.queue[g.index];
+  if (!q) return;
+  g.answered = true;
+  if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+
+  const correct = choice === q.answer;
+  let pts = 0;
+  if (correct) {
+    pts = 10;
+    if (g.timeLeft >= 10) pts += 5; // bonus por responder rápido
+    if (g.turn === 'A') g.scoreA += pts; else g.scoreB += pts;
+    playCorrect();
+    vibrate(60);
+  } else {
+    playError();
+    vibrate([60, 40, 60]);
+  }
+  g.selected = choice;
+  g.lastPoints = pts;
+
+  $$('#trivia-options .trivia-opt').forEach((b) => {
+    const i = parseInt(b.dataset.idx, 10);
+    b.disabled = true;
+    if (i === q.answer) b.classList.add('correct');
+    else if (i === choice) b.classList.add('wrong');
+  });
+
+  $triviaFeedback.classList.remove('hidden');
+  if (correct) {
+    const bonus = pts > 10 ? ' ⚡ Bonus velocidad +5' : '';
+    $triviaFeedback.innerHTML = `<div class="trivia-fb-title ok">✅ ¡Correcto! +${pts} pts${bonus}</div>`;
+  } else {
+    const chosen = choice >= 0 ? q.options[choice] : 'se acabó el tiempo';
+    $triviaFeedback.innerHTML = `<div class="trivia-fb-title bad">❌ ${choice >= 0 ? 'Incorrecto' : '¡Tiempo!'} · Elegiste: ${escapeHtml(chosen)}</div><div class="trivia-fb-answer">Respuesta correcta: <strong>${escapeHtml(q.options[q.answer])}</strong></div>`;
+  }
+  $btnTriviaNext.textContent = g.index + 1 >= g.queue.length ? 'Ver resultado final' : 'Siguiente pregunta';
+  $btnTriviaNext.classList.remove('hidden');
+  renderTriviaTeams();
+}
+
+function nextTriviaQuestion() {
+  const g = state.games.trivia;
+  if (!g.answered) return;
+  g.index++;
+  if (g.index >= g.queue.length) { endTrivia(); return; }
+  g.turn = g.turn === 'A' ? 'B' : 'A';
+  renderTriviaQuestion();
+}
+
+function endTrivia() {
+  const g = state.games.trivia;
+  if (g.timerId) { clearInterval(g.timerId); g.timerId = null; }
+  g.phase = 'result';
+  $triviaPlay.classList.add('hidden');
+  $triviaSetup.classList.add('hidden');
+  $triviaResult.classList.remove('hidden');
+  renderTriviaTeams();
+  const winner = g.scoreA > g.scoreB ? 'A' : g.scoreB > g.scoreA ? 'B' : null;
+  $triviaWinner.textContent = winner ? `¡Ganó el Equipo ${winner}!` : '¡Empate!';
+  playGong();
+  vibrate(140);
+}
+
+function triviaPlayAgain() {
+  startTrivia();
+}
+
+// ============================================================================
 // JUEGO 5: VERDAD, RETO O TRAGO (ruleta Canvas)
 // ============================================================================
 function resetVerdadUI() {
@@ -1558,18 +1803,29 @@ function initListeners() {
   $btnVerdadDone.addEventListener('click', doneVerdad);
   if ($btnVerdadReset) $btnVerdadReset.addEventListener('click', spinRoulette);
 
+  // Duelo de Cerebros (trivia)
+  $btnTriviaStart.addEventListener('click', startTrivia);
+  $btnTriviaNext.addEventListener('click', nextTriviaQuestion);
+  $btnTriviaPlayAgain.addEventListener('click', triviaPlayAgain);
+  $btnTriviaMenu.addEventListener('click', () => navigate('hub'));
+  $triviaCats.addEventListener('click', (e) => {
+    const btn = e.target.closest('.trivia-cat');
+    if (btn) setTriviaCategory(btn.dataset.cat);
+  });
+
   // Reglas por juego (abren modal)
   $$('[id$="-rules"]').forEach((btn) => {
     // #modal-rules también termina en "-rules": no lo treat como botón
     if (btn.id === 'modal-rules') return;
     btn.addEventListener('click', () => {
-      const key = btn.id.replace('-rules', '');
+      const key = btn.id.replace(/^btn-/, '').replace(/-rules$/, '');
       const titles = {
         impostor: 'El Impostor - Reglas',
         bomba: 'La Bomba - Reglas',
         probable: '¿Quién es más probable? - Reglas',
         mimica: 'Duelo de Mímica - Reglas',
         verdad: 'Verdad, Reto o Trago - Reglas',
+        trivia: 'Duelo de Cerebros - Reglas',
         lobby: 'Cómo usar PreviAPP',
       };
       const contents = {
@@ -1578,6 +1834,7 @@ function initListeners() {
         probable: '<ul><li>Aparece una pregunta.</li><li>Pasá el celu jugador por jugador.</li><li>Cada uno vota en secreto a quién elige.</li><li>Al terminar se muestra el podio con porcentajes.</li></ul>',
         mimica: '<ul><li>Los equipos se dividen al azar (A y B).</li><li>Un representante hace mímica con la tarjeta (concepto + restricción).</li><li>Tienen 60 segundos. ¡Adivinó! suma +1, Pasar resta 5 segundos.</li><li>Gana el equipo con más puntos.</li></ul>',
         verdad: '<ul><li>Girá la ruleta para elegir a un jugador.</li><li>Elegí entre Verdad, Reto o Trago.</li><li>Cumplí el desafío y seguí jugando.</li></ul>',
+        trivia: '<ul><li>Se arman dos equipos al azar (A y B).</li><li>Elegí una temática o jugá en Mix.</li><li>Respondan por turnos: opción múltiple, verdadero/falso, emojis o pistas.</li><li>Correcto suma +10; si responden en menos de 10 segundos, +5 de bonus.</li><li>Si se acaba el tiempo o fallan, no suman. Gana el equipo con más puntos.</li></ul>',
       };
       $modalTitle.textContent = titles[key] || 'Reglas';
       $modalContent.innerHTML = contents[key] || '<p>Sin reglas definidas.</p>';
@@ -1598,6 +1855,7 @@ function initListeners() {
   $('#btn-probable-back').addEventListener('click', () => navigate('hub'));
   $('#btn-mimica-back').addEventListener('click', () => navigate('hub'));
   $('#btn-verdad-back').addEventListener('click', () => navigate('hub'));
+  $('#btn-trivia-back').addEventListener('click', () => navigate('hub'));
 }
 
 // ============================================================================

@@ -1343,3 +1343,188 @@ select {
     background: rgba(255, 255, 255, 0.24);
   }
 }
+
+/* ==========================================================================
+   JUEGO 6: DUELO DE CEREBROS (trivia por equipos)
+   ========================================================================== */
+.game-card[data-key="trivia"] {
+  background: linear-gradient(160deg, #a78bfa, #5b21b6);
+}
+
+.trivia-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.trivia-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--text);
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.trivia-cat:active {
+  transform: scale(0.96);
+}
+.trivia-cat.active {
+  background: linear-gradient(180deg, #ffd24a, #f59e0b);
+  border-color: #ffd24a;
+  color: #3b2200;
+  box-shadow: 0 4px 0 #b45309, 0 6px 14px rgba(245, 158, 11, 0.4);
+}
+.trivia-cat-emoji {
+  font-size: 1.1rem;
+}
+
+.trivia-top {
+  margin-bottom: 8px;
+}
+.trivia-scoreline {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.trivia-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0 10px;
+  color: var(--text-dim);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.trivia-timer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  font-family: var(--font-head);
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--amber);
+}
+.trivia-timer.urgent {
+  color: #fff;
+  background: #ef4444;
+  border-color: #fecaca;
+  animation: urgentPulse 0.6s ease-in-out infinite;
+}
+
+.trivia-type {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(111, 227, 255, 0.18);
+  color: var(--cyan);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.trivia-question {
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  line-height: 1.25;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.trivia-options {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.trivia-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.10);
+  color: var(--text);
+  font-family: var(--font);
+  font-weight: 800;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.trivia-opt:active {
+  transform: scale(0.985);
+}
+.trivia-opt:disabled {
+  cursor: default;
+}
+.trivia-opt-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  font-family: var(--font-head);
+  font-weight: 800;
+}
+.trivia-opt.correct {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  border-color: #86efac;
+  color: #052e16;
+  box-shadow: 0 4px 0 #15803d;
+}
+.trivia-opt.correct .trivia-opt-letter {
+  background: rgba(5, 46, 22, 0.18);
+}
+.trivia-opt.wrong {
+  background: linear-gradient(180deg, #fb7185, #e11d48);
+  border-color: #fecdd3;
+  box-shadow: 0 4px 0 #9f1239;
+}
+
+.trivia-feedback {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.trivia-fb-title {
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.trivia-fb-title.ok {
+  color: var(--green);
+}
+.trivia-fb-title.bad {
+  color: var(--red);
+}
+.trivia-fb-answer {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: 0.92rem;
+}
+.trivia-fb-answer strong {
+  color: var(--amber);
+}

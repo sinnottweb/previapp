@@ -436,6 +436,86 @@ const PREVIAPP_DATA = {
       "Bailar con la escoba como pareja",
     ],
   },
+
+  // -------------------------------------------------------------------------
+  // JUEGO 6: DUELO DE CEREBROS (trivia por equipos)
+  // -------------------------------------------------------------------------
+  trivia: {
+    title: "Duelo de Cerebros",
+    icon: "🧠",
+    minPlayers: 4,
+    categories: [
+      { key: "mix", name: "Mix", emoji: "🎲" },
+      { key: "argentina", name: "Argentina", emoji: "🇦🇷" },
+      { key: "musica", name: "Música", emoji: "🎵" },
+      { key: "cine", name: "Cine y Series", emoji: "🎬" },
+      { key: "deportes", name: "Deportes", emoji: "⚽" },
+      { key: "cultura", name: "Cultura General", emoji: "🌍" },
+      { key: "turbina", name: "Turbina", emoji: "🌪️" },
+    ],
+    questions: {
+      argentina: [
+        { type: "choice", q: "¿Cuál es la capital de Argentina?", options: ["Rosario", "Córdoba", "Buenos Aires", "Mendoza"], answer: 2 },
+        { type: "choice", q: "¿Qué provincia es famosa por el fernet y el cuarteto?", options: ["Córdoba", "Salta", "Jujuy", "Tucumán"], answer: 0 },
+        { type: "tf", q: "El Obelisco está en la Avenida 9 de Julio.", options: ["Verdadero", "Falso"], answer: 0 },
+        { type: "choice", q: "¿Cuál es el dulce típico relleno de dulce de leche?", options: ["Alfajor", "Macarón", "Brownie", "Cheesecake"], answer: 0 },
+        { type: "choice", q: "¿Qué selección ganó el Mundial 2022?", options: ["Brasil", "Argentina", "Francia", "Alemania"], answer: 1 },
+        { type: "choice", q: "¿Qué río separa Argentina y Uruguay?", options: ["Río Paraná", "Río de la Plata", "Río Salado", "Río Colorado"], answer: 1 },
+        { type: "emoji", q: "🧉🌿 ¿Qué bebida es?", options: ["Mate", "Café", "Té", "Chocolate"], answer: 0 },
+        { type: "clue", q: "Es una montaña en Mendoza y la más alta de América.", options: ["Aconcagua", "Everest", "Fitz Roy", "Lanín"], answer: 0 },
+      ],
+      musica: [
+        { type: "choice", q: "¿Quién canta 'La mano de Dios'?", options: ["Rodrigo", "Charly García", "Fito Páez", "Gustavo Cerati"], answer: 0 },
+        { type: "choice", q: "¿Qué banda argentina hizo 'De música ligera'?", options: ["Soda Stereo", "Los Fabulosos Cadillacs", "Babasónicos", "Miranda!"], answer: 0 },
+        { type: "tf", q: "Carlos Gardel es una figura del tango.", options: ["Verdadero", "Falso"], answer: 0 },
+        { type: "choice", q: "¿Qué género es el cuarteto?", options: ["Cumbia cordobesa", "Rock", "Jazz", "Folklore"], answer: 0 },
+        { type: "emoji", q: "🕺💃🎶 ¿Qué baile es?", options: ["Tango", "Salsa", "Cumbia", "Reggaetón"], answer: 0 },
+        { type: "choice", q: "¿Quién es 'La Mona' Jiménez?", options: ["Cantante de cuarteto", "Futbolista", "Actor", "Chef"], answer: 0 },
+        { type: "clue", q: "Nació en Buenos Aires, fundó Soda Stereo y murió en 2014.", options: ["Gustavo Cerati", "Charly García", "Fito Páez", "Andrés Calamaro"], answer: 0 },
+        { type: "choice", q: "¿Qué banda canta 'Matador'?", options: ["Los Fabulosos Cadillacs", "Soda Stereo", "Babasónicos", "Miranda!"], answer: 0 },
+      ],
+      cine: [
+        { type: "choice", q: "¿Quién dirigió 'El secreto de sus ojos'?", options: ["Juan José Campanella", "Damián Szifron", "Lucrecia Martel", "Pablo Trapero"], answer: 0 },
+        { type: "choice", q: "¿Qué película argentina ganó el Oscar?", options: ["El secreto de sus ojos", "Relatos salvajes", "Nueve reinas", "Esperando la carroza"], answer: 0 },
+        { type: "tf", q: "'Esperando la carroza' es una comedia argentina de culto.", options: ["Verdadero", "Falso"], answer: 0 },
+        { type: "emoji", q: "🦁👑 ¿Qué película es?", options: ["El Rey León", "Madagascar", "Zootopia", "Buscando a Nemo"], answer: 0 },
+        { type: "choice", q: "¿Qué película animada argentina es de fútbol?", options: ["Metegol", "Coco", "Toy Story", "Frozen"], answer: 0 },
+        { type: "clue", q: "Es un film de 2014 con seis historias, dirigido por Damián Szifron.", options: ["Relatos salvajes", "El clan", "La odisea de los giles", "Nueve reinas"], answer: 0 },
+        { type: "emoji", q: "🚢🧊💔 ¿Qué película es?", options: ["Titanic", "Poseidón", "La tormenta perfecta", "El naufragio"], answer: 0 },
+        { type: "choice", q: "¿Qué saga tiene a Darth Vader?", options: ["Star Wars", "Star Trek", "Matrix", "Alien"], answer: 0 },
+      ],
+      deportes: [
+        { type: "choice", q: "¿Cuántos jugadores tiene un equipo de fútbol en cancha?", options: ["9", "10", "11", "12"], answer: 2 },
+        { type: "tf", q: "Messi ganó el Mundial 2022.", options: ["Verdadero", "Falso"], answer: 0 },
+        { type: "choice", q: "¿Qué club argentino es conocido como 'El Ciclón'?", options: ["San Lorenzo", "Boca", "River", "Racing"], answer: 0 },
+        { type: "choice", q: "¿En qué deporte se usa un 'try'?", options: ["Rugby", "Fútbol", "Tenis", "Básquet"], answer: 0 },
+        { type: "emoji", q: "🎾🏆 ¿Qué deporte es?", options: ["Tenis", "Pádel", "Squash", "Bádminton"], answer: 0 },
+        { type: "clue", q: "Es argentino, jugó en Barcelona y ganó 8 Balones de Oro.", options: ["Messi", "Maradona", "Di María", "Agüero"], answer: 0 },
+        { type: "choice", q: "¿Qué selección ganó el Mundial 1986?", options: ["Argentina", "Alemania", "Brasil", "Italia"], answer: 0 },
+        { type: "choice", q: "¿Cuántos tiempos tiene un partido de fútbol?", options: ["1", "2", "3", "4"], answer: 1 },
+      ],
+      cultura: [
+        { type: "choice", q: "¿Cuál es el planeta más grande del sistema solar?", options: ["Tierra", "Marte", "Júpiter", "Saturno"], answer: 2 },
+        { type: "tf", q: "El agua hierve a 100 °C a nivel del mar.", options: ["Verdadero", "Falso"], answer: 0 },
+        { type: "choice", q: "¿Cuántos continentes hay?", options: ["5", "6", "7", "8"], answer: 2 },
+        { type: "emoji", q: "☀️🌍🌕 ¿Qué es?", options: ["Sistema solar", "Ecosistema", "Sistema nervioso", "Clima"], answer: 0 },
+        { type: "clue", q: "Es un animal marino y tiene ocho tentáculos.", options: ["Pulpo", "Medusa", "Calamar", "Estrella de mar"], answer: 0 },
+        { type: "choice", q: "¿Quién escribió 'Cien años de soledad'?", options: ["Gabriel García Márquez", "Borges", "Cortázar", "Vargas Llosa"], answer: 0 },
+        { type: "choice", q: "¿Cuál es el océano más grande?", options: ["Pacífico", "Atlántico", "Índico", "Ártico"], answer: 0 },
+        { type: "tf", q: "La Gran Muralla China se ve desde la Luna a simple vista.", options: ["Verdadero", "Falso"], answer: 1 },
+      ],
+      turbina: [
+        { type: "choice", q: "¿Cuántos corazones tiene un pulpo?", options: ["1", "2", "3", "4"], answer: 2 },
+        { type: "tf", q: "Los caracoles tienen dientes.", options: ["Verdadero", "Falso"], answer: 0 },
+        { type: "choice", q: "¿Qué animal puede regenerar su cerebro?", options: ["Planaria", "Perro", "Gato", "Loro"], answer: 0 },
+        { type: "choice", q: "¿Cuál es el único mamífero que puede volar?", options: ["Murciélago", "Ardilla", "Koala", "Pingüino"], answer: 0 },
+        { type: "choice", q: "¿Qué animal duerme parado?", options: ["Caballo", "Delfín", "Perro", "Gato"], answer: 0 },
+        { type: "choice", q: "¿Cuántos huesos tiene un bebé al nacer?", options: ["206", "300", "150", "400"], answer: 1 },
+        { type: "choice", q: "¿Qué fruta es técnicamente una baya?", options: ["Banana", "Manzana", "Naranja", "Pera"], answer: 0 },
+        { type: "tf", q: "Los pingüinos tienen rodillas.", options: ["Verdadero", "Falso"], answer: 0 },
+      ],
+    },
+  },
 };
 
 /**
